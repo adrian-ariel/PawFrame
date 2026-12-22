@@ -1,0 +1,39 @@
+# Dependências
+node_modules/
+packages/
+
+# Build / distribuição
+dist/
+out/
+release/
+build/
+*.exe
+*.msi
+*.blockmap
+
+# Backups e temporários
+*.bak
+*.tmp
+*.log
+logs/
+app/_staging/
+
+# Configuração e dados em tempo de execução
+config.json
+*.db
+*.sqlite
+.cache/
+
+# Ambiente
+.env
+.env.*
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp

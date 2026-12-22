@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Overlay Free logo">
+  <!-- Tecla (keycap) escura -->
+  <rect x="88" y="120" width="336" height="312" rx="72" fill="#111318" stroke="#2b2f3a" stroke-width="8" />
+  <rect x="112" y="96" width="288" height="40" rx="20" fill="#1b1e26" />
+
+  <!-- Rostinho do gato -->
+  <ellipse cx="256" cy="288" rx="96" ry="82" fill="#ffffff" />
+  <!-- Orelhas -->
+  <path d="M196 232 L172 160 L248 206 Z" fill="#ffffff" />
+  <path d="M316 232 L340 160 L264 206 Z" fill="#ffffff" />
+  <path d="M200 222 L186 178 L232 204 Z" fill="#111318" opacity="0.0" />
+  <!-- Olhos -->
+  <circle cx="222" cy="282" r="11" fill="#111318" />
+  <circle cx="290" cy="282" r="11" fill="#111318" />
+  <!-- Sorriso -->
+  <path d="M240 312 q16 16 32 0" fill="none" stroke="#111318" stroke-width="9" stroke-linecap="round" />
+  <!-- Bochechas -->
+  <circle cx="200" cy="306" r="7" fill="#111318" opacity="0.18" />
+  <circle cx="312" cy="306" r="7" fill="#111318" opacity="0.18" />
+
+  <!-- Faísca -->
+  <path d="M396 138 l9 22 22 9 -22 9 -9 22 -9 -22 -22 -9 22 -9 z" fill="#ffffff" />
+</svg>

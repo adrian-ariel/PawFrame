@@ -1,0 +1,18 @@
+{
+  "name": "anime-stream-overlay",
+  "version": "1.0.0",
+  "description": "Anime Stream Overlay - JoJo interactive overlays for OBS",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "electron app/main.js",
+    "server": "node server/index.js",
+    "build:hook": "dotnet build input-hook/InputHook.csproj -c Release -o input-hook/bin"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1"
+  }
+}

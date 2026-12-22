@@ -1,0 +1,38 @@
+<!-- overlay.html -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overlay Free - Captura OBS</title>
+  <link rel="stylesheet" href="overlay.css" />
+</head>
+<body>
+  <main id="overlayRoot" class="overlay-root" aria-label="Overlay de teclado e mouse">
+    <!-- Personagem animado em Canvas (escala nítida via devicePixelRatio) -->
+    <canvas id="characterCanvas" class="character-canvas"></canvas>
+
+    <!-- HUD flutuante de teclas pressionadas (keycaps) + indicador de mouse -->
+    <div id="hudContainer" class="hud-container">
+      <!-- Teclas recentes / ativas -->
+      <div id="keycapHud" class="keycap-hud" aria-live="off">
+        <span class="keycap-placeholder">Aguardando teclas...</span>
+      </div>
+
+      <!-- Indicador visual do mouse (bolinha de posição + cliques L/M/R) -->
+      <div id="mouseHud" class="mouse-hud">
+        <div class="mouse-pad" id="mousePad">
+          <div class="mouse-dot" id="mouseDot"></div>
+        </div>
+        <div class="mouse-buttons">
+          <span class="mouse-btn" id="btnMouseLeft" data-btn="0">L</span>
+          <span class="mouse-btn" id="btnMouseMiddle" data-btn="1">M</span>
+          <span class="mouse-btn" id="btnMouseRight" data-btn="2">R</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="overlay.js"></script>
+</body>
+</html>
