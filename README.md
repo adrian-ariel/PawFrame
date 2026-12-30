@@ -1,5 +1,7 @@
 # Overlay Free
 
+> **Status: em desenvolvimento.** A implementação ainda está em andamento e algumas funcionalidades podem mudar.
+
 Overlay interativo para transmissões no OBS, com aplicativo desktop em Electron. O projeto inclui uma janela transparente para captura, um servidor local em Node.js e um componente de entrada para Windows.
 
 ## Executar no Windows
