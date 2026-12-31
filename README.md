@@ -2,10 +2,11 @@
 
 Overlay gratuito para streamers, em desenvolvimento para Windows. O Studio funciona sem login e fornece uma fonte de navegador local para OBS e uma janela transparente.
 
-## ProFrame 1.2.0 beta 2
+## ProFrame 1.3.0 beta 1
 
 - Gato clássico 2D com patas integradas ao corpo, mouse à esquerda e teclado à direita. Mesa, teclado e mousepad compartilham a perspectiva inclinada.
-- Teclado voltado para o gato. O modo compacto é o padrão. Ative **Teclado completo** para mostrar funções e teclado numérico.
+- Três formatos de teclado com cinco acabamentos, iluminação RGB e cores personalizadas.
+- Galeria com 12 gatos, cinco ambientes, cinco mesas e cinco mousepads.
 - Patas reagem à posição das teclas desenhadas e aos botões do mouse. Cliques laterais e rolagem têm identificação.
 - Atalho global de pausa selecionável entre opções predefinidas, com aviso de conflito.
 - Recuperação automática do processo de captura, teste guiado de entrada e preferências salvas em arquivo.
@@ -26,7 +27,7 @@ Em **Reações**, pause antes de digitar senhas ou outros dados privados. A capt
 - **Porta ocupada**: feche outras instâncias que estejam usando a porta local 8787 e abra o ProFrame novamente.
 - **Fonte sem imagem**: confirme que o ProFrame está aberto, confira a URL e atualize o cache da fonte no OBS. O fundo da prévia não aparece na fonte.
 - **Janela não recebe cliques**: desative Ignorar cliques em Janela para movê-la.
-- **Tecla diferente da esperada**: confira a disposição do Windows. O desenho representa um ABNT2 compacto e o modo completo inclui o numérico. Outros layouts ainda precisam de validação.
+- **Tecla diferente da esperada**: confira a disposição do Windows. O desenho representa o ABNT2 TKL da referência. Outros layouts ainda precisam de validação.
 
 ## Desenvolvimento
 
@@ -55,6 +56,8 @@ A versão preserva a pasta de dados anterior para manter preferências. A porta 
 
 - [Revisão sênior recebida](docs/revisao-senior-2026-12-31.md)
 - [Implementação e pendências](docs/estado-1.2.md)
+- [Personalização e referências da 1.3](docs/personalizacao-1.3.md)
+- [Teclado TKL da beta 3](docs/teclado-tkl-beta-3.md)
 - [Correção visual da beta 2](docs/correcao-visual-beta-2.md)
 - [Prompt para criar outros gatos 2D](docs/prompt-gatos-2d.md)
 - [Histórico de melhorias](docs/melhorias-planejadas.md)

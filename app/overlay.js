@@ -43,7 +43,7 @@ function frame(now) {
   x+=(tx-x)*smoothing;y+=(ty-y)*smoothing;
   const newest=[...keys.entries()].reverse();
   const ordered=[...newest.filter(([,v])=>v.held),...newest.filter(([,v])=>!v.held)];
-  const active=ordered.map(([k])=>ProFrameScene.targets(cfg.fullKeyboard).find(t=>ProFrameKeyboard.match(t,k))).find(Boolean);
+  const active=ordered.map(([k])=>ProFrameScene.targets(cfg.keyboardModel).find(t=>ProFrameKeyboard.match(t,k))).find(Boolean);
   const target=active?{x:active.cx,y:active.cy}:ProFrameScene.rest;
   pawX+=(target.x-pawX)*smoothing;pawY+=(target.y-pawY)*smoothing;
   reach+=((active?1:0)-reach)*smoothing;

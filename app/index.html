@@ -24,7 +24,7 @@
   <main>
     <section>
       <div class="row">
-        <h1>Gatinho clássico</h1>
+        <h1 id="characterTitle">Neve</h1>
         <span id="status"></span>
       </div>
       <div class="stage">
@@ -53,9 +53,12 @@
       </div>
       <button id="pause">Pausar reações</button>
       <nav aria-label="Categorias de ajustes">
-        <button class="selected" data-page="cat">Geral</button><button data-page="mouse">Mouse</button><button data-page="keyboard">Teclado</button><button data-page="reactions">Reações</button><button data-page="win">Janela</button><button data-page="saved">Presets</button>
+        <button class="selected" data-page="cat">Gatos</button><button data-page="scene">Ambiente</button><button data-page="mouse">Mouse</button><button data-page="keyboard">Teclado</button><button data-page="reactions">Reações</button><button data-page="win">Janela</button><button data-page="saved">Presets</button>
       </nav>
       <div id="cat">
+        <h3>Escolha seu gato</h3>
+        <select id="catStyle" aria-label="Gato" hidden></select>
+        <div id="catGallery" role="group" aria-label="Personagens"></div>
         <h3>Aparência</h3>
         <label>Opacidade <output id="opacityOut"></output></label
         ><input
@@ -66,12 +69,22 @@
           max="100"
         />
         <label>Cor do destaque<input type="color" id="accent" /></label>
-        <label>Espelhar gatinho<input type="checkbox" id="mirror" /></label><label>Respiração<input type="checkbox" id="breathe" /></label></div><div id="mouse" hidden><h3>Mouse</h3><label>Cor do mouse<input type="color" id="mouseColor" /></label>
+        <label>Espelhar gatinho<input type="checkbox" id="mirror" /></label><label>Respiração<input type="checkbox" id="breathe" /></label></div>
+        <div id="scene" hidden><h3>Cenário da transmissão</h3>
+          <label>Fundo<select id="background"></select></label>
+          <p>O ambiente escolhido também aparece no OBS. Use Transparente para mostrar apenas o personagem e a mesa.</p>
+          <label>Mesa<select id="deskStyle"></select></label>
+          <label>Mousepad<select id="padStyle"></select></label>
+        </div>
+        <div id="mouse" hidden><h3>Mouse</h3><label>Cor do mouse<input type="color" id="mouseColor" /></label>
         </div><div id="keyboard" hidden><h3>Teclado</h3>
+        <label>Formato<select id="keyboardModel"></select></label>
+        <label>Acabamento<select id="keyboardFinish"></select></label>
+        <p>O modelo compacto usa legendas ANSI. Fn depende do teclado físico.</p>
         <label>Base do teclado<input type="color" id="keyboardColor" /></label>
         <label>Cor das teclas<input type="color" id="keyColor" /></label>
         <label>Cor das letras<input type="color" id="textColor" /></label>
-        <label>Teclado completo<input type="checkbox" id="fullKeyboard" /></label>
+        <label>Iluminação arco-íris<input type="checkbox" id="keyboardRgb" /></label>
         <label
           >Luz do teclado<input type="checkbox" id="keyboardLight"
         /></label>
@@ -179,5 +192,5 @@
     <p>Mantenha o ProFrame aberto enquanto transmite.</p>
   </dialog>
   <dialog id="presetDialog"><form id="presetForm"><h2>Salvar preset</h2><p>Escolha um nome para esta aparência.</p><input id="presetName" maxlength="60" required aria-label="Nome do preset" autocomplete="off" /><p><button type="button" id="presetCancel">Cancelar</button> <button class="primary" type="submit">Salvar</button></p></form></dialog>
-  <script src="app.js"></script>
+  <script src="catalog.js"></script><script src="app.js"></script>
 </html>

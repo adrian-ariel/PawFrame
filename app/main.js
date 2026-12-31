@@ -64,7 +64,7 @@ function startWebSocketServer() {
   web.get("/overlay/overlay.js", (_req, res) =>
     res.sendFile(path.join(__dirname, "overlay.js")),
   );
-  for (const file of ["keyboard.js", "scene.js"])
+  for (const file of ["keyboard.js", "catalog.js", "scene.js"])
     web.get("/overlay/" + file, (_req, res) => res.sendFile(path.join(__dirname, file)));
   web.get("/overlay/overlay.css", (_req, res) =>
     res.sendFile(path.join(__dirname, "overlay.css")),

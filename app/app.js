@@ -1,5 +1,8 @@
 const $ = (id) => document.getElementById(id),
   api = window.overlayAPI;
+const catalog = window.ProFrameCatalog;
+for (const [key, options] of Object.entries(catalog.options))
+  for (const [value, label] of options) $(key).add(new Option(label, value));
 const defaults = {
   opacity: 1,
   scale: 1,
@@ -12,11 +15,17 @@ const defaults = {
   breathe: true,
   accent: "#ffa7b3",
   mouseColor: "#fffdf9",
-  keyboardColor: "#d5d3dc",
-  keyColor: "#fffefa",
-  textColor: "#26242b",
-  keyboardLight: false,
-  fullKeyboard: false,
+  keyboardColor: "#161619",
+  keyColor: "#242428",
+  textColor: "#d4d4dd",
+  keyboardLight: true,
+  keyboardRgb: true,
+  catStyle: "classic",
+  background: "transparent",
+  deskStyle: "white",
+  padStyle: "gray",
+  keyboardModel: "tkl",
+  keyboardFinish: "custom",
   lightColor: "#80bfff",
   lightIntensity: 0.7,
   fps: 60,
@@ -29,6 +38,7 @@ try {
   Object.assign(config, JSON.parse(localStorage.getItem("pawframe-settings")));
 } catch {}
 function sync() {
+  config.keyboardDesignRevision = 1;
   for (const k in defaults) {
     const el = $(k);
     if (el.type === "checkbox") el.checked = config[k];
@@ -42,6 +52,12 @@ function sync() {
     }
   }
   $("pause").textContent = config.paused ? "Retomar reações" : "Pausar reações";
+  $("characterTitle").textContent = catalog.cat(config.catStyle).name;
+  for(const button of $("catGallery").children) {
+    const selected=button.dataset.cat===config.catStyle;
+    button.setAttribute("aria-pressed",String(selected));
+    button.classList.toggle("chosen",selected);
+  }
   localStorage.setItem("pawframe-settings", JSON.stringify(config));
   persist();
   api.sendConfig(config).then(result => {
@@ -69,8 +85,21 @@ for (const k in defaults)
         : t.type === "range"
           ? Number(t.value) / (["duration", "fps"].includes(k) ? 1 : 100)
           : t.value;
+    if(["keyboardColor","keyColor","textColor"].includes(k)) config.keyboardFinish="custom";
     sync();
   };
+for(const cat of catalog.cats) {
+  const button=document.createElement("button");
+  button.type="button";button.dataset.cat=cat.id;
+  const icon=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  icon.setAttribute("viewBox","0 0 64 52");icon.setAttribute("aria-hidden","true");
+  icon.innerHTML='<path d="M8 39 Q5 24 13 17 L12 3 L26 12 Q32 10 38 12 L52 3 L51 17 Q59 26 56 39 Q32 54 8 39" fill="'+cat.fur+'" stroke="#777" stroke-width="1.5"/>'+
+    (cat.pattern!=="plain"?'<path d="M15 18 Q23 8 30 20 L26 34 L13 30 Z" fill="'+cat.mark+'"/>':"")+
+    '<circle cx="23" cy="29" r="2.5" fill="'+cat.eye+'"/><circle cx="42" cy="29" r="2.5" fill="'+cat.eye+'"/><path d="M28 35 q4 5 8 0" fill="none" stroke="'+cat.eye+'" stroke-width="2"/>';
+  const name=document.createElement("span");name.textContent=cat.name;
+  button.append(icon,name);button.onclick=()=>{config.catStyle=cat.id;sync();};
+  $("catGallery").append(button);
+}
 $("pause").onclick = () => {
   config.paused = !config.paused;
   sync();
@@ -154,6 +183,13 @@ async function start() {
     config = { ...defaults, ...saved.settings };
     localStorage.setItem("pawframe-presets", JSON.stringify(saved.presets));
   }
+  if(config.keyboardDesignRevision!==1) {
+    for(const key of ["keyboardColor","keyColor","textColor","keyboardLight","keyboardRgb"])
+      config[key]=defaults[key];
+    config.keyboardDesignRevision=1;
+  }
+  for(const key of Object.keys(catalog.options))
+    if(!catalog.valid(key,config[key]))config[key]=defaults[key];
   listPresets();
   sync();
   setInterval(refresh, 1000);
@@ -195,8 +231,12 @@ $("loadPreset").onclick = () => {
     presets = listPresets(),
     value = presets[name];
   if (value) {
-    config = { ...defaults, ...value, paused: config.paused };
-    sync();
+    try {
+      config = { ...catalog.cleanSettings(value,defaults), paused: config.paused };
+      sync();
+    } catch {
+      alert("Este preset contém uma configuração inválida. Escolha outro preset.");
+    }
   }
 };
 $("deletePreset").onclick = () => {
@@ -223,7 +263,7 @@ $("importSettings").onclick = () => $("importFile").click();
 $("importFile").onchange = async (e) => {
   try {
     const file = e.target.files[0];
-    if (!file || file.size > 65536) throw Error();
+    if (!file || file.size > 1000000) throw Error();
     const data = JSON.parse(await file.text());
     if (
       ![1, 2].includes(data.version) ||
@@ -231,35 +271,12 @@ $("importFile").onchange = async (e) => {
       typeof data.settings !== "object"
     )
       throw Error();
-    const cleaned = {};
-    const limits = {
-      opacity: [0.2, 1],
-      scale: [0.5, 2],
-      duration: [100, 600],
-      fps: [15, 60],
-      lightIntensity: [0, 1],
-    };
-    for (const [key, def] of Object.entries(defaults)) {
-      const value = data.settings[key] ?? def;
-      if (typeof value !== typeof def) throw Error();
-      if (key === "pauseShortcut" && !["CommandOrControl+Shift+P","CommandOrControl+Shift+F9","CommandOrControl+Shift+F10","CommandOrControl+Shift+F11"].includes(value))
-        throw Error();
-      if (typeof def === "string" && key !== "pauseShortcut" && !/^#[0-9a-f]{6}$/i.test(value))
-        throw Error();
-      if (
-        typeof def === "number" &&
-        (!Number.isFinite(value) ||
-          value < limits[key][0] ||
-          value > limits[key][1])
-      )
-        throw Error();
-      cleaned[key] = value;
-    }
+    const cleaned = catalog.cleanSettings(data.settings, defaults);
     if (!confirm("Aplicar as configurações importadas?")) return;
     if (data.version === 2 && data.presets && typeof data.presets === "object" && !Array.isArray(data.presets)) {
       const entries = Object.entries(data.presets);
       if (entries.length > 100 || entries.some(([name, value]) => !name.trim() || name.length > 60 || !value || typeof value !== "object" || Array.isArray(value))) throw Error();
-      localStorage.setItem("pawframe-presets", JSON.stringify(Object.fromEntries(entries)));
+      localStorage.setItem("pawframe-presets", JSON.stringify(Object.fromEntries(entries.map(([name,value])=>[name,catalog.cleanSettings(value,defaults)]))));
       listPresets();
     }
     config = { ...defaults, ...cleaned, paused: config.paused };
