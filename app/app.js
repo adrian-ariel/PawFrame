@@ -11,6 +11,14 @@ const defaults = {
   labels: true,
   breathe: true,
   accent: "#ffa7b3",
+  mouseColor: "#fffdf9",
+  keyboardColor: "#d5d3dc",
+  keyColor: "#fffefa",
+  textColor: "#26242b",
+  keyboardLight: false,
+  lightColor: "#80bfff",
+  lightIntensity: 0.7,
+  fps: 60,
   duration: 220,
 };
 let config = { ...defaults },
@@ -24,8 +32,11 @@ function sync() {
     if (el.type === "checkbox") el.checked = config[k];
     else if (el.type === "color") el.value = config[k];
     else {
-      el.value = Math.round(config[k] * (k === "duration" ? 1 : 100));
-      $(k + "Out").value = el.value + (k === "duration" ? " ms" : "%");
+      el.value = Math.round(
+        config[k] * (["duration", "fps"].includes(k) ? 1 : 100),
+      );
+      $(k + "Out").value =
+        el.value + (k === "duration" ? " ms" : k === "fps" ? " FPS" : "%");
     }
   }
   $("pause").textContent = config.paused ? "Retomar reações" : "Pausar reações";
@@ -38,7 +49,7 @@ for (const k in defaults)
       t.type === "checkbox"
         ? t.checked
         : t.type === "range"
-          ? Number(t.value) / (k === "duration" ? 1 : 100)
+          ? Number(t.value) / (["duration", "fps"].includes(k) ? 1 : 100)
           : t.value;
     sync();
   };
@@ -98,3 +109,110 @@ async function refresh() {
 }
 sync();
 setInterval(refresh, 1000);
+function listPresets() {
+  const select = $("presets"),
+    current = select.value;
+  select.replaceChildren(new Option("Escolher preset", ""));
+  let presets = {};
+  try {
+    presets = JSON.parse(localStorage.getItem("pawframe-presets") || "{}");
+  } catch {}
+  for (const name of Object.keys(presets)) select.add(new Option(name, name));
+  select.value = current;
+  return presets;
+}
+$("savePreset").onclick = () => {
+  $("presetName").value = "";
+  $("presetDialog").showModal();
+  $("presetName").focus();
+};
+$("presetCancel").onclick = () => $("presetDialog").close();
+$("presetForm").onsubmit = event => {
+  event.preventDefault();
+  const name = $("presetName").value;
+  if (!name.trim()) return;
+  const presets = listPresets();
+  if (presets[name.trim()] && !confirm("Substituir o preset existente?"))
+    return;
+  presets[name.trim()] = { ...config, paused: false };
+  localStorage.setItem("pawframe-presets", JSON.stringify(presets));
+  listPresets();
+  $("presets").value = name.trim();
+  $("presetDialog").close();
+};
+$("loadPreset").onclick = () => {
+  const name = $("presets").value,
+    presets = listPresets(),
+    value = presets[name];
+  if (value) {
+    config = { ...defaults, ...value, paused: config.paused };
+    sync();
+  }
+};
+$("deletePreset").onclick = () => {
+  const name = $("presets").value;
+  if (!name || !confirm(`Excluir o preset “${name}”?`)) return;
+  const presets = listPresets();
+  delete presets[name];
+  localStorage.setItem("pawframe-presets", JSON.stringify(presets));
+  listPresets();
+};
+$("exportSettings").onclick = () => {
+  const blob = new Blob(
+    [JSON.stringify({ version: 1, settings: config }, null, 2)],
+    { type: "application/json" },
+  );
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pawframe-config.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("importSettings").onclick = () => $("importFile").click();
+$("importFile").onchange = async (e) => {
+  try {
+    const file = e.target.files[0];
+    if (!file || file.size > 65536) throw Error();
+    const data = JSON.parse(await file.text());
+    if (
+      data.version !== 1 ||
+      !data.settings ||
+      typeof data.settings !== "object"
+    )
+      throw Error();
+    const cleaned = {};
+    const limits = {
+      opacity: [0.2, 1],
+      scale: [0.5, 2],
+      duration: [100, 600],
+      fps: [15, 60],
+      lightIntensity: [0, 1],
+    };
+    for (const [key, def] of Object.entries(defaults)) {
+      const value = data.settings[key] ?? def;
+      if (typeof value !== typeof def) throw Error();
+      if (typeof def === "string" && !/^#[0-9a-f]{6}$/i.test(value))
+        throw Error();
+      if (
+        typeof def === "number" &&
+        (!Number.isFinite(value) ||
+          value < limits[key][0] ||
+          value > limits[key][1])
+      )
+        throw Error();
+      cleaned[key] = value;
+    }
+    if (!confirm("Aplicar as configurações importadas?")) return;
+    config = { ...defaults, ...cleaned, paused: config.paused };
+    sync();
+  } catch {
+    alert("Arquivo de configuração inválido.");
+  } finally {
+    e.target.value = "";
+  }
+};
+listPresets();
+api.onPaused((paused) => {
+  config.paused = paused;
+  sync();
+});

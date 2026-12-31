@@ -1,16 +1,21 @@
 <!doctype html>
 <html lang="pt-BR">
-  <meta charset="utf-8" /><title>PawFrame Studio</title
+  <meta charset="utf-8" /><title>ProFrame Studio</title
   ><link rel="stylesheet" href="styles.css" />
   <header>
     <strong
-      ><svg viewBox="0 0 32 32" fill="currentColor">
-        <ellipse cx="5" cy="14" rx="3.4" ry="4.5" />
-        <ellipse cx="12" cy="7" rx="3.5" ry="5" />
-        <ellipse cx="21" cy="7" rx="3.5" ry="5" />
-        <ellipse cx="28" cy="14" rx="3.4" ry="4.5" />
-        <path d="M6 24 Q16 4 26 24 Q29 33 16 29 Q3 33 6 24" /></svg
-      >PawFrame</strong
+      ><svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path
+          d="M6 7h13a7 7 0 0 1 0 14h-6v5H6V7Zm7 5v4h6a2 2 0 0 0 0-4h-6Z"
+          fill="currentColor"
+        />
+        <path
+          d="M21 24h5"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+        /></svg
+      >ProFrame</strong
     ><span class="slash">/</span> Studio
     <div class="grow"></div>
     <button id="floating">Janela flutuante</button
@@ -61,6 +66,33 @@
           max="100"
         />
         <label>Cor do destaque<input type="color" id="accent" /></label>
+        <h3>Mouse</h3><label>Cor do mouse<input type="color" id="mouseColor" /></label>
+        <h3>Teclado</h3>
+        <label>Base do teclado<input type="color" id="keyboardColor" /></label>
+        <label>Cor das teclas<input type="color" id="keyColor" /></label>
+        <label>Cor das letras<input type="color" id="textColor" /></label>
+        <label
+          >Luz do teclado<input type="checkbox" id="keyboardLight"
+        /></label>
+        <label>Cor da luz<input type="color" id="lightColor" /></label>
+        <label
+          >Intensidade da luz <output id="lightIntensityOut"></output></label
+        ><input
+          type="range"
+          id="lightIntensity"
+          min="0"
+          max="100"
+          aria-label="Intensidade da luz"
+        />
+        <label>Quadros por segundo <output id="fpsOut"></output></label
+        ><input
+          type="range"
+          id="fps"
+          min="15"
+          max="60"
+          step="15"
+          aria-label="Quadros por segundo"
+        />
         <label>Espelhar gatinho<input type="checkbox" id="mirror" /></label>
         <label>Respiração<input type="checkbox" id="breathe" /></label>
         <h3>Reações</h3>
@@ -99,7 +131,21 @@
         </p>
       </div>
       <button id="pause">Pausar reações</button>
-      <p>Pause antes de digitar dados privados.</p>
+      <div class="saved-settings">
+        <button id="savePreset">Salvar preset</button
+        ><select id="presets" aria-label="Presets">
+          <option value="">Escolher preset</option></select
+        ><button id="loadPreset">Aplicar</button
+        ><button id="deletePreset">Excluir preset</button><button id="exportSettings">Exportar</button
+        ><button id="importSettings">Importar</button
+        ><input
+          type="file"
+          id="importFile"
+          accept="application/json,.json"
+          hidden
+        />
+      </div>
+      <p>Pause antes de digitar dados privados. Atalho: Ctrl + Shift + P.</p>
     </aside>
   </main>
   <dialog>
@@ -115,11 +161,12 @@
     <button class="copy primary">Copiar URL</button>
     <h3>Captura de janela</h3>
     <p>
-      Abra a janela flutuante e selecione PawFrame Overlay na fonte Captura de
+      Abra a janela flutuante e selecione ProFrame Overlay na fonte Captura de
       janela.
     </p>
     <button id="show">Abrir janela</button>
-    <p>Mantenha o PawFrame aberto enquanto transmite.</p>
+    <p>Mantenha o ProFrame aberto enquanto transmite.</p>
   </dialog>
+  <dialog id="presetDialog"><form id="presetForm"><h2>Salvar preset</h2><p>Escolha um nome para esta aparência.</p><input id="presetName" maxlength="60" required aria-label="Nome do preset" autocomplete="off" /><p><button type="button" id="presetCancel">Cancelar</button> <button class="primary" type="submit">Salvar</button></p></form></dialog>
   <script src="app.js"></script>
 </html>

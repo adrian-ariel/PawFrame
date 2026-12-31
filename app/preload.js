@@ -14,9 +14,12 @@ contextBridge.exposeInMainWorld("overlayAPI", {
   updateSettings: (config) => ipcRenderer.invoke("overlay:send-config", config),
   getStatus: () => ipcRenderer.invoke("overlay:status"),
   copyUrl: () => ipcRenderer.invoke("overlay:copy-url"),
+  onPaused: (callback) =>
+    ipcRenderer.on("overlay:paused", (_event, paused) => callback(paused)),
 
   // Ativa/desativa o modo click-through (cliques atravessam o overlay)
-  setClickThrough: (enabled) => ipcRenderer.invoke("overlay:set-click-through", Boolean(enabled)),
+  setClickThrough: (enabled) =>
+    ipcRenderer.invoke("overlay:set-click-through", Boolean(enabled)),
 
   // Escuta eventos de input (teclado/mouse) ou config repassados pelo processo principal
   onInputEvent: (callback) => {
@@ -28,5 +31,5 @@ contextBridge.exposeInMainWorld("overlayAPI", {
   },
 
   // Envia configurações do painel (opacidade, espelhar, escala, etc.) para o overlay
-  sendConfig: (config) => ipcRenderer.invoke("overlay:send-config", config)
+  sendConfig: (config) => ipcRenderer.invoke("overlay:send-config", config),
 });

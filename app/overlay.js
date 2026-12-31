@@ -127,8 +127,8 @@ function keyboard() {
   c.save();
   c.translate(33, 225);
   c.transform(1, 0, 0.28, 1, 0, 0);
-  box(-6, 5, 329, 107, 12, "#817f88");
-  box(-6, 0, 329, 105, 11, "#d5d3dc");
+  box(-6, 5, 329, 125, 12, "#817f88");
+  box(-6, 0, 329, 123, 11, cfg.keyboardColor || "#d5d3dc");
   rows.forEach((row, i) => {
     const key = (k, s, a, w) => {
       const on = keys.has(k);
@@ -138,21 +138,46 @@ function keyboard() {
         w,
         20,
         4,
-        on ? cfg.accent : "#fffefa",
+        on ? cfg.accent : cfg.keyColor || "#fffefa",
         "#66646f",
         1.6,
       );
-      text(s, a + w / 2, 18 + i * 24 + (on ? 2 : 0), 12);
+      if (cfg.keyboardLight && !on) {
+        c.save();
+        c.globalAlpha = cfg.lightIntensity ?? 0.7;
+        c.shadowColor = cfg.lightColor || "#80bfff";
+        c.shadowBlur = 10;
+        box(a, 7 + i * 24, w, 20, 4, null, cfg.lightColor || "#80bfff", 2);
+        c.restore();
+      }
+      text(s, a + w / 2, 18 + i * 24 + (on ? 2 : 0), 12, cfg.textColor || ink);
     };
     const start = [6, 6, 21, 6][i];
     Array.from(row).forEach((s, j) =>
       key(s.charCodeAt(0), s, start + j * 31, 27),
     );
-    if (i === 3) key(32, "SPACE", 223, 85);
+    if (i === 2) key(186, "Ç", start + 9 * 31, 27);
   });
+  box(
+    94,
+    103,
+    125,
+    15,
+    4,
+    keys.has(32) ? cfg.accent : cfg.keyColor || "#fffefa",
+    "#66646f",
+    1.6,
+  );
+  text("SPACE", 156, 110, 10, cfg.textColor || ink);
   c.restore();
 }
+let lastFrame = 0;
 function frame(now) {
+  if (now - lastFrame < 1000 / (cfg.fps || 60)) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  lastFrame = now;
   const w = innerWidth,
     h = innerHeight,
     d = devicePixelRatio;
@@ -207,7 +232,12 @@ function frame(now) {
     c.save();
     c.scale(side, 1);
     const active = buttons.has(side < 0 ? 0 : 2);
-    line("M0 -38 Q34 -38 36 1 L0 1 Z", active ? accent : white, ink, 3);
+    line(
+      "M0 -38 Q34 -38 36 1 L0 1 Z",
+      active ? accent : cfg.mouseColor || white,
+      ink,
+      3,
+    );
     if (active) line("M23 -46 L33 -58 M38 -33 L53 -38", null, accent, 6);
     c.restore();
   }

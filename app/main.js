@@ -18,6 +18,8 @@ const express = require("express");
 const http = require("http");
 const fs = require("fs");
 const { spawn } = require("child_process");
+// Preserve the existing preference directory when the product is renamed.
+app.setName("pawframe");
 
 const WS_PORT = 8787;
 const WS_PATH = "/ws";
@@ -55,8 +57,8 @@ function startWebSocketServer() {
   });
   httpServer.on("error", () => {
     require("electron").dialog.showErrorBox(
-      "PawFrame",
-      "Não foi possível abrir a porta local 8787. Verifique se o PawFrame já está aberto.",
+      "ProFrame",
+      "Não foi possível abrir a porta local 8787. Verifique se o ProFrame já está aberto.",
     );
     app.quit();
   });
@@ -72,7 +74,9 @@ function startWebSocketServer() {
 }
 
 function startInputHook() {
-  const exe = path.join(__dirname, "..", "input-hook", "bin", "InputHook.exe");
+  const exe = app.isPackaged
+    ? path.join(process.resourcesPath, "input-hook", "InputHook.exe")
+    : path.join(__dirname, "..", "input-hook", "bin", "InputHook.exe");
   if (!fs.existsSync(exe)) {
     console.warn("Captura global indisponível: execute npm run build:hook.");
     return;
@@ -178,7 +182,7 @@ function createOverlayWindow() {
     resizable: true,
     alwaysOnTop: true,
     skipTaskbar: false,
-    title: "PawFrame Overlay",
+    title: "ProFrame Overlay",
     hasShadow: false,
     backgroundColor: "#00000000",
     webPreferences: {
@@ -302,6 +306,18 @@ else
     // Atalho global para mostrar/esconder o overlay
     globalShortcut.register(TOGGLE_SHORTCUT, () => {
       toggleOverlayVisibility();
+    });
+    globalShortcut.register("CommandOrControl+Shift+P", () => {
+      currentConfig.paused = !currentConfig.paused;
+      const message = JSON.stringify({
+        type: "config",
+        payload: currentConfig,
+      });
+      if (wss)
+        for (const client of wss.clients)
+          if (client.readyState === 1) client.send(message);
+      if (panelWindow && !panelWindow.isDestroyed())
+        panelWindow.webContents.send("overlay:paused", currentConfig.paused);
     });
 
     app.on("activate", () => {

@@ -8,7 +8,7 @@ A gratuidade é uma diretriz confirmada do produto. A definição de licença do
 
 Antes da distribuição pública, preparar instalador, documentação de uso, canal para relatos de problemas e testes em computadores com configurações diferentes. O suporte inicial existente é Windows com integração ao OBS.
 
-Documento de requisitos para implementação futura. As mudanças abaixo ainda não foram implementadas. Manter um único gatinho e dispensar login nesta etapa.
+Este documento reúne o histórico dos pedidos. A versão de teste ProFrame 1.1 implementa parte deles. O estado atualizado está no README. Permanecem pendentes o teclado ABNT2 completo, a confirmação da perspectiva do teclado, atalho configurável, atualização automática, validação em instalação limpa e medições de desempenho com OBS. Manter um único gatinho e dispensar login nesta etapa.
 
 A pesquisa de ferramentas e a proposta de evolução técnica estão em [Ferramentas e viabilidade](ferramentas-e-viabilidade.md). A seleção inclui alternativas para frontend, personalização, distribuição e testes, sem instalação nesta etapa.
 

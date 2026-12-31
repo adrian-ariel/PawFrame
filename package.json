@@ -1,18 +1,49 @@
 {
   "name": "pawframe",
-  "version": "1.0.0",
-  "description": "PawFrame Studio para OBS",
+  "version": "1.1.0",
+  "description": "ProFrame Studio para OBS",
   "main": "app/main.js",
   "scripts": {
     "start": "electron app/main.js",
     "server": "node server/index.js",
-    "build:hook": "dotnet build input-hook/InputHook.csproj -c Release -o input-hook/bin"
+    "build:hook": "dotnet build input-hook/InputHook.csproj -c Release -o input-hook/bin",
+    "publish:hook": "dotnet publish input-hook/InputHook.csproj -c Release -r win-x64 --self-contained true -o build/input-hook",
+    "dist:win": "npm run publish:hook && electron-builder --win nsis"
   },
   "dependencies": {
     "express": "^4.21.2",
     "ws": "^8.18.0"
   },
   "devDependencies": {
-    "electron": "^33.2.1"
-  }
+    "electron": "^33.2.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.pawframe.studio",
+    "productName": "ProFrame",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "app/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/input-hook",
+        "to": "input-hook"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/proframe.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "productName": "ProFrame"
 }
