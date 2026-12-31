@@ -2,9 +2,9 @@
 
 Overlay gratuito para streamers, em desenvolvimento para Windows. O Studio funciona sem login e fornece uma fonte de navegador local para OBS e uma janela transparente.
 
-## ProFrame 1.2.0 beta
+## ProFrame 1.2.0 beta 2
 
-- Gato clássico 2D com mesa, mousepad com costura, mouse e teclas com acabamento e iluminação.
+- Gato clássico 2D com patas integradas ao corpo, mouse à esquerda e teclado à direita. Mesa, teclado e mousepad compartilham a perspectiva inclinada.
 - Teclado voltado para o gato. O modo compacto é o padrão. Ative **Teclado completo** para mostrar funções e teclado numérico.
 - Patas reagem à posição das teclas desenhadas e aos botões do mouse. Cliques laterais e rolagem têm identificação.
 - Atalho global de pausa selecionável entre opções predefinidas, com aviso de conflito.
@@ -55,6 +55,7 @@ A versão preserva a pasta de dados anterior para manter preferências. A porta 
 
 - [Revisão sênior recebida](docs/revisao-senior-2026-12-31.md)
 - [Implementação e pendências](docs/estado-1.2.md)
+- [Correção visual da beta 2](docs/correcao-visual-beta-2.md)
 - [Prompt para criar outros gatos 2D](docs/prompt-gatos-2d.md)
 - [Histórico de melhorias](docs/melhorias-planejadas.md)
 
