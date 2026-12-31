@@ -376,3 +376,11 @@ select:focus-visible {
     padding: 0 18px;
   }
 }
+
+/* Navegação por tarefa: mantém a pausa acessível acima das categorias. */
+aside nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; position:static; margin:14px 0 8px; }
+aside nav button { padding:9px 4px; font-size:12px; }
+#pause { margin-top:12px; background:#f0f0f0; color:#151515; }
+#pause:hover { background:#d0d0d0; }
+aside p { text-align:left; }
+.saved-settings { margin-top:14px; }

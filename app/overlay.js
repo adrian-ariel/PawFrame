@@ -9,6 +9,25 @@ let cfg = {},
   ty = 0;
 const keys = new Map(),
   buttons = new Map();
+const catArt = new Image();
+const pawArt = new Image();
+catArt.src = "assets/tabby-glasses.png";
+pawArt.src = "assets/tabby-paw.png";
+const softenedPaw = document.createElement("canvas");
+softenedPaw.width = 525;
+softenedPaw.height = 1260;
+pawArt.onload = () => {
+  const p = softenedPaw.getContext("2d");
+  p.drawImage(pawArt, 250, 100, 525, 1260, 0, 0, 525, 1260);
+  p.globalCompositeOperation = "destination-in";
+  const fade = p.createLinearGradient(0, 0, 0, 360);
+  fade.addColorStop(0, "rgba(0,0,0,0)");
+  fade.addColorStop(1, "rgba(0,0,0,1)");
+  p.fillStyle = fade;
+  p.fillRect(0, 0, 525, 1260);
+};
+const keyTargets = new Map();
+let pawX = 177, pawY = 243;
 function reset() {
   keys.clear();
   buttons.clear();
@@ -127,11 +146,19 @@ function keyboard() {
   c.save();
   c.translate(33, 225);
   c.transform(1, 0, 0.28, 1, 0, 0);
-  box(-6, 5, 329, 125, 12, "#817f88");
+  // The front of the keyboard faces the cat, including its legends.
+  c.translate(155, 61.5);
+  c.rotate(Math.PI);
+  c.translate(-155, -61.5);
+  box(-6, 7, 329, 125, 12, "#313139");
   box(-6, 0, 329, 123, 11, cfg.keyboardColor || "#d5d3dc");
   rows.forEach((row, i) => {
     const key = (k, s, a, w) => {
+      const localX = a + w / 2;
+      const localY = 17 + i * 24;
+      keyTargets.set(k, { x: 33 + 310 - localX + 0.28 * (123 - localY), y: 225 + 123 - localY });
       const on = keys.has(k);
+      box(a, 9 + i * 24, w, 20, 4, "#303038", null);
       box(
         a,
         7 + i * 24 + (on ? 2 : 0),
@@ -169,6 +196,18 @@ function keyboard() {
     1.6,
   );
   text("SPACE", 156, 110, 10, cfg.textColor || ink);
+  keyTargets.set(32, { x: 33 + 310 - 156 + 0.28 * 13, y: 238 });
+  c.restore();
+}
+function drawPaw(anchorX, anchorY, targetX, targetY, mirror = false) {
+  if (!pawArt.complete || !pawArt.naturalWidth) return;
+  const dx = targetX - anchorX, dy = targetY - anchorY;
+  const length = Math.hypot(dx, dy);
+  c.save();
+  c.translate(anchorX, anchorY);
+  c.rotate(Math.atan2(dy, dx) - Math.PI / 2);
+  if (mirror) c.scale(-1, 1);
+  c.drawImage(softenedPaw, -34, -9, 68, length + 20);
   c.restore();
 }
 let lastFrame = 0;
@@ -207,25 +246,19 @@ function frame(now) {
   const mx = 473 + x,
     my = 272 + y;
   c.save();
-  c.translate(0, cfg.breathe === false ? 0 : Math.sin(now / 530) * 2);
-  line(
-    "M113 232 Q108 172 143 124 L135 37 Q135 21 150 29 L230 73 Q301 51 373 73 L453 29 Q468 21 467 40 L458 123 Q494 167 491 232 Z",
-    white,
-  );
-  line("M158 56 L164 104 L204 82 Z M444 56 L438 104 L398 82 Z", pink, null);
-  c.translate(x * 0.29, y * 0.4);
-  for (const a of [245, 358]) {
-    oval(a + (a < 300 ? -21 : 21), 170, 17, 7, "#ffc5c9", null);
-    oval(a, 147, 9, now % 4100 < 130 ? 1.6 : 11, ink, null);
-  }
-  line("M284 159 Q293 174 302 158 Q311 174 320 159", null, ink, 5);
+  c.translate(0, cfg.breathe === false ? 0 : Math.sin(now / 530) * 1.2);
+  if (catArt.complete && catArt.naturalWidth) c.drawImage(catArt, 132, -2, 348, 381);
   c.restore();
   box(376, 220, 222, 116, 25, "#51515c", ink, 5);
   box(383, 227, 208, 102, 20, null, "#898993", 2);
   keyboard();
   c.save();
   c.translate(mx, my);
-  oval(0, 6, 36, 44, "#b4b4be");
+  const mouseShade = c.createLinearGradient(-30, -38, 30, 45);
+  mouseShade.addColorStop(0, "#ececf0");
+  mouseShade.addColorStop(.48, cfg.mouseColor || "#fffdf9");
+  mouseShade.addColorStop(1, "#55555e");
+  oval(0, 6, 36, 44, mouseShade);
   c.translate(0, 9);
   c.scale(1, -1);
   for (const side of [-1, 1]) {
@@ -243,54 +276,14 @@ function frame(now) {
   }
   box(-5, -28, 10, 20, 5, buttons.has(1) ? accent : "#777580", ink, 2);
   c.restore();
-  // The forearm stays attached to the shoulder as the mouse moves.
   const lean = (Number(buttons.has(2)) - Number(buttons.has(0))) * 11;
-  const end = my - 21 + (click ? 9 : 0);
-  line(
-    "M397 188 Q404 248 " +
-      (mx + lean - 26) +
-      " " +
-      end +
-      " q28 31 51 -5 Q" +
-      (mx + lean + 21) +
-      " 212 448 176",
-    white,
-  );
-  if (tap) {
-    const last = [...keys.keys()].at(-1);
-    const char = String.fromCharCode(last);
-    const row = rows.findIndex((r) => r.includes(char));
-    const target =
-      row < 0
-        ? last === 32
-          ? 310
-          : 165
-        : 33 +
-          [6, 6, 21, 6][row] +
-          rows[row].indexOf(char) * 31 +
-          14 +
-          0.28 * (17 + 24 * row);
-    const shoulder = Math.max(134, Math.min(220, target));
-    line(
-      `M${shoulder - 25} 167 Q${target - 36} 190 ${target - 21} 220 q20 18 42 -3 Q${target + 35} 191 ${shoulder + 25} 167`,
-      white,
-    );
-    line(
-      `M${target - 31} 213 l-10 4 M${target + 31} 213 l10 4`,
-      null,
-      accent,
-      5,
-    );
-  } else {
-    line("M124 221 Q121 133 167 132 Q215 129 195 221 Z", white);
-    oval(161, 189, 14, 12, pink, null);
-    for (const [a, b] of [
-      [144, 170],
-      [160, 158],
-      [178, 168],
-    ])
-      oval(a, b, 5, 7, pink, null);
-  }
+  drawPaw(385, 215, mx + lean, my - 5 + (click ? 5 : 0), true);
+  const activeKey = [...keys.keys()].reverse().find(k => keyTargets.has(k));
+  const target = tap && activeKey !== undefined ? keyTargets.get(activeKey) : { x: 177, y: 243 };
+  const smoothing = Math.min(1, 18 / Math.max(15, cfg.fps || 60));
+  pawX += (target.x - pawX) * smoothing;
+  pawY += (target.y - pawY) * smoothing;
+  drawPaw(225, 215, pawX, pawY);
   if (cfg.labels !== false) {
     let pos = 306;
     const labels = [...keys.keys()].slice(-4).map(label);

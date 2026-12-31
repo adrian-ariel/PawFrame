@@ -49,6 +49,7 @@ function startWebSocketServer() {
   web.get("/overlay/overlay.css", (_req, res) =>
     res.sendFile(path.join(__dirname, "overlay.css")),
   );
+  web.use("/overlay/assets", express.static(path.join(__dirname, "assets")));
   httpServer = http.createServer(web);
   wss = new WebSocketServer({
     server: httpServer,

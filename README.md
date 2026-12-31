@@ -6,6 +6,8 @@ Aplicativo desktop em Electron para usar um gatinho reativo ao teclado e mouse e
 
 ## Versão de teste 1.1
 
+**Protótipo no código-fonte:** o repositório contém uma versão experimental posterior ao instalador 1.1, com gato realista de óculos, teclado voltado para o personagem e ajustes organizados por categoria. As patas ainda precisam de refinamento visual. O teclado desenhado não representa todas as teclas físicas, e o movimento até a tecla só é mapeado para as teclas desenhadas. O instalador do release existente não contém esse protótipo.
+
 A versão inclui nova marca no Studio, cores de mouse e teclado, iluminação ajustável, presets, exportação e importação da configuração atual, controle de FPS e pausa com Ctrl + Shift + P. O desenho inclui a tecla Ç e uma barra de espaço separada.
 
 O teclado desenhado ainda não é um ABNT2 completo. A perspectiva permanece em avaliação. O atalho de pausa ainda não é configurável, a exportação cobre a configuração ativa e não a biblioteca de presets, e não há atualização automática. A versão é experimental e precisa de testes adicionais em outras máquinas e no OBS.

@@ -71,9 +71,11 @@ for (const btn of document.querySelectorAll("nav button"))
   btn.onclick = () => {
     for (const item of document.querySelectorAll("nav button")) {
       item.classList.toggle("selected", btn === item);
+      item.setAttribute("aria-pressed", String(btn === item));
       $(item.dataset.page).hidden = btn !== item;
     }
   };
+for (const item of document.querySelectorAll("nav button")) item.setAttribute("aria-pressed", String(item.classList.contains("selected")));
 const dialog = document.querySelector("dialog");
 $("setup").onclick = () => dialog.showModal();
 $("close").onclick = () => dialog.close();
