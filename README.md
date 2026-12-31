@@ -20,7 +20,7 @@ npm run build:hook
 npm start
 ```
 
-Também é possível usar `Iniciar ProFrame.bat`. Mantenha o aplicativo aberto durante a transmissão.
+Também é possível usar `Iniciar PawFrame.bat`, nome ainda mantido no projeto. Mantenha o aplicativo aberto durante a transmissão.
 
 ## Usar no OBS
 

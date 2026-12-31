@@ -1,8 +1,10 @@
-# Melhorias planejadas do PawFrame
+# Melhorias planejadas do ProFrame
+
+O produto antes se chamava PawFrame. Este documento preserva o histórico dos pedidos e indica o estado da versão de teste 1.1.
 
 ## Objetivo do produto
 
-O PawFrame será um aplicativo gratuito, destinado à distribuição pública quando estiver pronto, para ajudar streamers a personalizar suas transmissões. O acesso deve ser simples, com instruções claras e instalação acessível a pessoas sem conhecimento técnico.
+O ProFrame será um aplicativo gratuito, destinado à distribuição pública quando estiver pronto, para ajudar streamers a personalizar suas transmissões. O acesso deve ser simples, com instruções claras e instalação acessível a pessoas sem conhecimento técnico.
 
 A gratuidade é uma diretriz confirmada do produto. A definição de licença do código, autorização de redistribuição e eventual suporte a outros sistemas operacionais permanece em aberto. Distribuição gratuita não define automaticamente essas escolhas.
 
@@ -22,6 +24,8 @@ A pesquisa de ferramentas e a proposta de evolução técnica estão em [Ferrame
 
 ## Frontend e UI/UX
 
+**Estado na versão 1.1:** o frontend recebeu ajustes no layout já existente, não uma substituição completa. A marca no cabeçalho mudou, o painel de ajustes ficou rolável, os controles foram agrupados e foram acrescentadas opções de cores, iluminação, FPS e presets. A interface continua escura, com prévia à esquerda e ajustes à direita. Ainda é necessário avaliar se o resultado atende à identidade e ao acabamento profissional desejados, especialmente em janelas menores.
+
 O usuário considera a interface atual genérica e com aparência de template gerado por IA. Redesenhar com identidade própria, acabamento profissional e foco na usabilidade.
 
 - Manter um design limpo e predominantemente preto.
@@ -31,7 +35,7 @@ O usuário considera a interface atual genérica e com aparência de template ge
 
 ## Personalização do mouse
 
-Permitir configurar a aparência do mouse, incluindo sua cor. Hoje a cor do corpo e dos botões é fixa no desenho. O seletor existente altera somente o destaque das reações.
+**Estado na versão 1.1:** existe um seletor para a cor visível dos botões do mouse. O destaque dos cliques usa uma cor configurável compartilhada com outras reações. Outras partes, como a roda e o mousepad, continuam com cores fixas.
 
 Critérios previstos para a implementação
 
@@ -42,6 +46,8 @@ Critérios previstos para a implementação
 Opções adicionais de personalização ainda precisam ser definidas com o usuário. Cores separadas de carcaça, botões, roda e mousepad são possibilidades, não requisitos confirmados.
 
 ## Personalização do teclado
+
+**Estado na versão 1.1:** há seletores de cor da base, teclas, letras e luz, além de ativação e intensidade da iluminação. É necessário validar contraste e aparência no OBS em diferentes combinações de cor.
 
 Permitir configurar a aparência do teclado, incluindo troca de cores e opções de iluminação.
 
@@ -65,11 +71,11 @@ Efeitos como RGB, ondas, pulsação e iluminação individual por tecla são pos
 
 O usuário percebe o teclado como estando ao contrário e solicita avaliação antes de corrigir.
 
-Inspeção do código atual em `app/overlay.js`
+Comparação do código anterior com a versão 1.1 em `app/overlay.js`
 
 - As fileiras seguem números, QWERTY, ASDF e ZXCV de cima para baixo, orientadas para quem assiste.
 - Como o gato está atrás do teclado, voltado para a câmera, essa orientação não corresponde à visão de um teclado apontado para ele. A observação do usuário faz sentido como problema de perspectiva da cena.
-- O espaço foi colocado à direita da última fileira, em vez de uma fileira inferior própria, reforçando a aparência pouco natural.
+- Antes, a barra de espaço ficava à direita da última fileira. Na versão 1.1, ela foi movida para uma linha separada abaixo das letras. Também foi desenhada a tecla Ç.
 - A opção de espelhar inverte horizontalmente toda a cena. Os textos têm compensação para continuar legíveis, mas a posição das teclas também se inverte. Isso é outra possível causa se a percepção for uma inversão da esquerda para a direita.
 
 Direção proposta, ainda sujeita à confirmação visual do usuário
@@ -80,7 +86,7 @@ Direção proposta, ainda sujeita à confirmação visual do usuário
 - Conferir o alcance das patas e os destaques após a mudança.
 - Validar a legibilidade na escala real usada no OBS.
 
-Não foi confirmado se o usuário se refere à perspectiva, ao espelhamento ou a ambos. A análise acima registra as evidências sem assumir uma correção já aprovada.
+Exemplo: antes a barra SPACE aparecia ao lado da fileira Z–M; agora aparece abaixo dela. Essa alteração corrige a posição da barra, mas **não inverteu nem corrigiu por completo a perspectiva do teclado**. As fileiras ainda são desenhadas para leitura do espectador. Não foi confirmado se a percepção de teclado ao contrário se refere à perspectiva, ao espelhamento ou a ambos. A correspondência da tecla Ç e dos demais layouts ainda requer teste com teclados reais.
 
 ## Ideia futura — criação de overlays pelo usuário
 
@@ -92,7 +98,19 @@ A etapa atual continua focada em um único gatinho, na identidade visual, na exp
 
 ## Propostas futuras para evolução do aplicativo
 
-Sugestões apresentadas pelo assistente e registradas a pedido do usuário. A autorização é para documentar as ideias. Sua implementação, sequência e prazos ainda serão decididos.
+O usuário autorizou a implementação das melhorias, exceto a criação de overlays. A lista abaixo preserva o objetivo de cada item; o estado real está resumido a seguir.
+
+### Estado e pendências após a versão 1.1 beta
+
+- **Parcial — identidade e frontend:** novo símbolo no Studio e ícone do instalador, além de ajustes no layout existente. Falta avaliação do usuário, revisão da consistência dos ícones e testes de acessibilidade e tamanhos de janela.
+- **Parcial — presets:** salvar, aplicar e excluir presets. Falta uma prévia antes de substituir um preset e testes de persistência após atualizar ou reinstalar.
+- **Parcial — pausa:** Ctrl + Shift + P pausa e retoma. Falta permitir escolher o atalho e informar quando o registro conflita com outro aplicativo.
+- **Parcial — teclado:** Ç e barra de espaço separada. Faltam ABNT2 completo, outras disposições, acentos, teclas de função e numérico, além de validar a orientação e os mapeamentos com dispositivos reais.
+- **Parcial — OBS:** instruções e botão para copiar a URL. Falta um teste guiado de recebimento de entradas e diagnóstico de problemas. A nova versão beta ainda não foi validada dentro do OBS.
+- **Parcial — instalação:** instalador Windows x64 gerado com o runtime da captura incluído. Falta testar instalação, reinstalação e remoção em Windows limpo. O instalador não está assinado e não há atualização automática.
+- **Parcial — backup:** exportação e importação validadas da configuração ativa. Falta exportar e importar a biblioteca de presets e mostrar uma comparação das alterações antes de aplicá-las.
+- **Parcial — desempenho:** controle de FPS e intensidade da iluminação. Faltam medições de CPU, memória e fluidez com OBS e jogos.
+- **Pendente — criador de overlays:** continua fora do escopo atual, conforme pedido do usuário.
 
 ### Presets de aparência
 
