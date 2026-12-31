@@ -1,400 +1,293 @@
-// overlay.js
-// Script da janela transparente de overlay capturada no OBS.
-// Escuta eventos locais, IPC do Electron (opcional) e WebSocket (ws://127.0.0.1:8787/ws).
-
-(() => {
-  const WS_URL = "ws://127.0.0.1:8787/ws";
-  const RECONNECT_DELAY_MS = 2000;
-  const MAX_KEYCAPS = 6;
-
-  // Referências de DOM
-  const overlayRoot = document.getElementById("overlayRoot");
-  const canvas = document.getElementById("characterCanvas");
-  const ctx = canvas.getContext("2d");
-  const keycapHud = document.getElementById("keycapHud");
-  const mouseDot = document.getElementById("mouseDot");
-  const btnMouseLeft = document.getElementById("btnMouseLeft");
-  const btnMouseMiddle = document.getElementById("btnMouseMiddle");
-  const btnMouseRight = document.getElementById("btnMouseRight");
-
-  // Estado reativo do overlay
-  const state = {
-    pressedKeys: new Map(), // key -> timestamp
-    recentKeys: [],         // histórico curto para exibir no HUD
-    mouseX: 0.5,            // normalizado 0..1
-    mouseY: 0.5,            // normalizado 0..1
-    mouseButtons: { 0: false, 1: false, 2: false },
-    pawLeftTap: 0,          // animação 0..1 da pata esquerda (teclado)
-    pawRightTap: 0,         // animação 0..1 da pata direita (mouse)
-    blinkTimer: 0,
-    config: {
-      opacity: 1,
-      mirror: false,
-      showHud: true,
-      sensitivity: 1
-    }
+const canvas = document.querySelector("canvas"),
+  c = canvas.getContext("2d");
+const params = new URLSearchParams(location.search);
+if (params.has("window")) document.body.className = "window";
+let cfg = {},
+  x = 0,
+  y = 0,
+  tx = 0,
+  ty = 0;
+const keys = new Map(),
+  buttons = new Map();
+function reset() {
+  keys.clear();
+  buttons.clear();
+  tx = ty = 0;
+}
+function input(e) {
+  if (e.type === "config") {
+    const next = e.payload;
+    if (
+      next.paused ||
+      next.keyboardHook !== cfg.keyboardHook ||
+      next.mouseHook !== cfg.mouseHook
+    )
+      reset();
+    cfg = next;
+    canvas.style.opacity = cfg.opacity ?? 1;
+    return;
+  }
+  if (cfg.paused) return;
+  if (e.type === "mousemove") {
+    tx = (e.x - 0.5) * 86;
+    ty = (e.y - 0.5) * 34;
+    return;
+  }
+  const mouse = e.type.startsWith("mouse");
+  const map = mouse ? buttons : keys,
+    id = mouse ? e.button : e.vk;
+  if (e.type.endsWith("down") && !map.get(id)?.held) {
+    map.delete(id);
+    map.set(id, { held: true, start: performance.now(), label: e.key });
+  } else if (e.type.endsWith("up") && map.has(id)) map.get(id).held = false;
+}
+function connect() {
+  const ws = new WebSocket("ws://" + location.host + "/ws");
+  ws.onmessage = (e) => input(JSON.parse(e.data));
+  ws.onclose = () => {
+    reset();
+    setTimeout(connect, 1000);
   };
-
-  // Ajusta resolução do canvas usando devicePixelRatio para ficar nítido no OBS
-  function resizeCanvas() {
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+connect();
+const ink = "#26242b",
+  white = "#fffdf9",
+  pink = "#ffa7b3";
+function paint(path, fill, stroke = ink, width = 5) {
+  if (fill) {
+    c.fillStyle = fill;
+    c.fill(path);
   }
-
-  window.addEventListener("resize", resizeCanvas);
-  resizeCanvas();
-
-  // Normaliza o rótulo de exibição da tecla
-  function formatKeyLabel(rawKey) {
-    if (!rawKey) return "?";
-    const k = String(rawKey);
-    const map = {
-      " ": "SPACE",
-      Space: "SPACE",
-      ArrowUp: "↑",
-      ArrowDown: "↓",
-      ArrowLeft: "←",
-      ArrowRight: "→",
-      Control: "CTRL",
-      Escape: "ESC",
-      Backspace: "BKSP",
-      Enter: "ENT",
-      Shift: "SHIFT",
-      Alt: "ALT",
-      Tab: "TAB"
+  if (stroke) {
+    c.strokeStyle = stroke;
+    c.lineWidth = width;
+    c.stroke(path);
+  }
+}
+function oval(a, b, w, h, ...style) {
+  const p = new Path2D();
+  p.ellipse(a, b, w, h, 0, 0, Math.PI * 2);
+  paint(p, ...style);
+}
+function box(a, b, w, h, r, ...style) {
+  const p = new Path2D();
+  p.roundRect(a, b, w, h, r);
+  paint(p, ...style);
+}
+function line(d, ...style) {
+  paint(new Path2D(d), ...style);
+}
+function text(s, a, b, size, color = ink) {
+  c.font = "bold " + size + "px Segoe UI";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = color;
+  if (cfg.mirror) {
+    c.save();
+    c.translate(a, b);
+    c.scale(-1, 1);
+    c.fillText(s, 0, 0);
+    c.restore();
+  } else c.fillText(s, a, b);
+}
+const names = {
+  8: "Backspace",
+  9: "Tab",
+  13: "Enter",
+  20: "Caps",
+  27: "Esc",
+  32: "Espaço",
+  33: "PgUp",
+  34: "PgDn",
+  35: "End",
+  36: "Home",
+  37: "←",
+  38: "↑",
+  39: "→",
+  40: "↓",
+  45: "Ins",
+  46: "Del",
+  91: "Win E",
+  92: "Win D",
+  160: "Shift E",
+  161: "Shift D",
+  162: "Ctrl E",
+  163: "Ctrl D",
+  164: "Alt E",
+  165: "Alt D",
+};
+function label(k) {
+  if ((k >= 48 && k <= 57) || (k >= 65 && k <= 90))
+    return String.fromCharCode(k);
+  if (k >= 96 && k <= 105) return "Num " + (k - 96);
+  return names[k] || keys.get(k)?.label || String(k);
+}
+const rows = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+function keyboard() {
+  c.save();
+  c.translate(33, 225);
+  c.transform(1, 0, 0.28, 1, 0, 0);
+  box(-6, 5, 329, 107, 12, "#817f88");
+  box(-6, 0, 329, 105, 11, "#d5d3dc");
+  rows.forEach((row, i) => {
+    const key = (k, s, a, w) => {
+      const on = keys.has(k);
+      box(
+        a,
+        7 + i * 24 + (on ? 2 : 0),
+        w,
+        20,
+        4,
+        on ? cfg.accent : "#fffefa",
+        "#66646f",
+        1.6,
+      );
+      text(s, a + w / 2, 18 + i * 24 + (on ? 2 : 0), 12);
     };
-    if (map[k]) return map[k];
-    return k.length === 1 ? k.toUpperCase() : k.toUpperCase().slice(0, 6);
+    const start = [6, 6, 21, 6][i];
+    Array.from(row).forEach((s, j) =>
+      key(s.charCodeAt(0), s, start + j * 31, 27),
+    );
+    if (i === 3) key(32, "SPACE", 223, 85);
+  });
+  c.restore();
+}
+function frame(now) {
+  const w = innerWidth,
+    h = innerHeight,
+    d = devicePixelRatio;
+  if (
+    canvas.width !== Math.round(w * d) ||
+    canvas.height !== Math.round(h * d)
+  ) {
+    canvas.width = Math.round(w * d);
+    canvas.height = Math.round(h * d);
   }
-
-  // Atualiza o HUD visual de keycaps
-  function renderKeycaps() {
-    const active = Array.from(state.pressedKeys.keys());
-    const list = active.length > 0 ? active.slice(-MAX_KEYCAPS) : state.recentKeys.slice(-MAX_KEYCAPS);
-
-    if (list.length === 0) {
-      keycapHud.innerHTML = '<span class="keycap-placeholder">Aguardando teclas...</span>';
-      return;
-    }
-
-    keycapHud.innerHTML = "";
-    list.forEach((rawKey) => {
-      const span = document.createElement("span");
-      span.className = "keycap";
-      if (state.pressedKeys.has(rawKey)) span.classList.add("is-active");
-      span.textContent = formatKeyLabel(rawKey);
-      keycapHud.appendChild(span);
+  c.resetTransform();
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  const scale = Math.min(canvas.width / 612, canvas.height / 354);
+  c.translate(canvas.width / 2, canvas.height / 2);
+  c.scale(cfg.mirror ? -scale : scale, scale);
+  c.translate(-306, -177);
+  c.lineJoin = c.lineCap = "round";
+  for (const map of [keys, buttons])
+    for (const [k, v] of map)
+      if (!v.held && now - v.start < (cfg.duration || 180)) continue;
+      else if (!v.held) map.delete(k);
+  x += (tx - x) * 0.22;
+  y += (ty - y) * 0.22;
+  const accent = cfg.accent || pink,
+    tap = keys.size > 0,
+    click = buttons.size > 0;
+  const mx = 473 + x,
+    my = 272 + y;
+  c.save();
+  c.translate(0, cfg.breathe === false ? 0 : Math.sin(now / 530) * 2);
+  line(
+    "M113 232 Q108 172 143 124 L135 37 Q135 21 150 29 L230 73 Q301 51 373 73 L453 29 Q468 21 467 40 L458 123 Q494 167 491 232 Z",
+    white,
+  );
+  line("M158 56 L164 104 L204 82 Z M444 56 L438 104 L398 82 Z", pink, null);
+  c.translate(x * 0.29, y * 0.4);
+  for (const a of [245, 358]) {
+    oval(a + (a < 300 ? -21 : 21), 170, 17, 7, "#ffc5c9", null);
+    oval(a, 147, 9, now % 4100 < 130 ? 1.6 : 11, ink, null);
+  }
+  line("M284 159 Q293 174 302 158 Q311 174 320 159", null, ink, 5);
+  c.restore();
+  box(376, 220, 222, 116, 25, "#51515c", ink, 5);
+  box(383, 227, 208, 102, 20, null, "#898993", 2);
+  keyboard();
+  c.save();
+  c.translate(mx, my);
+  oval(0, 6, 36, 44, "#b4b4be");
+  c.translate(0, 9);
+  c.scale(1, -1);
+  for (const side of [-1, 1]) {
+    c.save();
+    c.scale(side, 1);
+    const active = buttons.has(side < 0 ? 0 : 2);
+    line("M0 -38 Q34 -38 36 1 L0 1 Z", active ? accent : white, ink, 3);
+    if (active) line("M23 -46 L33 -58 M38 -33 L53 -38", null, accent, 6);
+    c.restore();
+  }
+  box(-5, -28, 10, 20, 5, buttons.has(1) ? accent : "#777580", ink, 2);
+  c.restore();
+  // The forearm stays attached to the shoulder as the mouse moves.
+  const lean = (Number(buttons.has(2)) - Number(buttons.has(0))) * 11;
+  const end = my - 21 + (click ? 9 : 0);
+  line(
+    "M397 188 Q404 248 " +
+      (mx + lean - 26) +
+      " " +
+      end +
+      " q28 31 51 -5 Q" +
+      (mx + lean + 21) +
+      " 212 448 176",
+    white,
+  );
+  if (tap) {
+    const last = [...keys.keys()].at(-1);
+    const char = String.fromCharCode(last);
+    const row = rows.findIndex((r) => r.includes(char));
+    const target =
+      row < 0
+        ? last === 32
+          ? 310
+          : 165
+        : 33 +
+          [6, 6, 21, 6][row] +
+          rows[row].indexOf(char) * 31 +
+          14 +
+          0.28 * (17 + 24 * row);
+    const shoulder = Math.max(134, Math.min(220, target));
+    line(
+      `M${shoulder - 25} 167 Q${target - 36} 190 ${target - 21} 220 q20 18 42 -3 Q${target + 35} 191 ${shoulder + 25} 167`,
+      white,
+    );
+    line(
+      `M${target - 31} 213 l-10 4 M${target + 31} 213 l10 4`,
+      null,
+      accent,
+      5,
+    );
+  } else {
+    line("M124 221 Q121 133 167 132 Q215 129 195 221 Z", white);
+    oval(161, 189, 14, 12, pink, null);
+    for (const [a, b] of [
+      [144, 170],
+      [160, 158],
+      [178, 168],
+    ])
+      oval(a, b, 5, 7, pink, null);
+  }
+  if (cfg.labels !== false) {
+    let pos = 306;
+    const labels = [...keys.keys()].slice(-4).map(label);
+    const widths = labels.map((s) => Math.min(130, 28 + s.length * 10));
+    pos -= widths.reduce((a, b) => a + b + 6, 0) / 2;
+    labels.forEach((s, i) => {
+      box(pos, 7, widths[i], 36, 9, ink, accent, 2);
+      text(
+        s,
+        pos + widths[i] / 2,
+        25,
+        Math.min(18, ((widths[i] - 10) / s.length) * 1.6),
+        white,
+      );
+      pos += widths[i] + 6;
     });
-  }
-
-  // Atualiza a bolinha e os botões do mouse no HUD
-  function renderMouseHud() {
-    const clampedX = Math.max(0.08, Math.min(0.92, state.mouseX));
-    const clampedY = Math.max(0.12, Math.min(0.88, state.mouseY));
-    mouseDot.style.left = `${(clampedX * 100).toFixed(1)}%`;
-    mouseDot.style.top = `${(clampedY * 100).toFixed(1)}%`;
-
-    btnMouseLeft.classList.toggle("is-active", !!state.mouseButtons[0]);
-    btnMouseMiddle.classList.toggle("is-active", !!state.mouseButtons[1]);
-    btnMouseRight.classList.toggle("is-active", !!state.mouseButtons[2]);
-  }
-
-  // Normaliza coordenadas x/y (aceita 0..1 ou pixels da tela)
-  function normalizeCoord(val, maxDim) {
-    if (typeof val !== "number" || Number.isNaN(val)) return 0.5;
-    if (val >= 0 && val <= 1) return val;
-    const base = Math.max(1, maxDim || 1920);
-    return Math.max(0, Math.min(1, val / base));
-  }
-
-  // Processa qualquer evento unificado (local, IPC ou WebSocket)
-  function handleInputEvent(evt) {
-    if (!evt || !evt.type) return;
-
-    switch (evt.type) {
-      case "keydown": {
-        const key = evt.key || "Key";
-        if (!state.pressedKeys.has(key)) {
-          state.pressedKeys.set(key, performance.now());
-          state.recentKeys = state.recentKeys.filter((k) => k !== key);
-          state.recentKeys.push(key);
-          if (state.recentKeys.length > MAX_KEYCAPS) state.recentKeys.shift();
-          state.pawLeftTap = 1;
-          renderKeycaps();
-        }
-        break;
-      }
-      case "keyup": {
-        const key = evt.key || "Key";
-        if (state.pressedKeys.has(key)) {
-          state.pressedKeys.delete(key);
-          renderKeycaps();
-        }
-        break;
-      }
-      case "mousemove": {
-        const sens = state.config.sensitivity || 1;
-        const nx = normalizeCoord(evt.x, window.screen?.width || window.innerWidth);
-        const ny = normalizeCoord(evt.y, window.screen?.height || window.innerHeight);
-        state.mouseX = Math.max(0, Math.min(1, 0.5 + (nx - 0.5) * sens));
-        state.mouseY = Math.max(0, Math.min(1, 0.5 + (ny - 0.5) * sens));
-        renderMouseHud();
-        break;
-      }
-      case "mousedown": {
-        const btn = typeof evt.button === "number" ? evt.button : 0;
-        state.mouseButtons[btn] = true;
-        state.pawRightTap = 1;
-        renderMouseHud();
-        break;
-      }
-      case "mouseup": {
-        const btn = typeof evt.button === "number" ? evt.button : 0;
-        state.mouseButtons[btn] = false;
-        renderMouseHud();
-        break;
-      }
-      default:
-        break;
+    if (click) {
+      box(443, 144, 157, 34, 9, ink, accent, 2);
+      text(
+        [...buttons.keys()].map((b) => ["Esq.", "Meio", "Dir."][b]).join(" + "),
+        521,
+        161,
+        16,
+        white,
+      );
     }
   }
-
-  // Aplica configurações enviadas pelo painel via IPC
-  function applyConfig(cfg) {
-    if (!cfg || typeof cfg !== "object") return;
-    Object.assign(state.config, cfg);
-
-    if (typeof cfg.opacity === "number") {
-      overlayRoot.style.opacity = String(Math.max(0.1, Math.min(1, cfg.opacity)));
-    }
-    if (typeof cfg.mirror === "boolean") {
-      overlayRoot.classList.toggle("is-mirrored", cfg.mirror);
-    }
-    if (typeof cfg.showHud === "boolean") {
-      document.getElementById("hudContainer").style.display = cfg.showHud ? "flex" : "none";
-    }
-  }
-
-  // 1) Eventos locais (útil para testes sem servidor WebSocket)
-  window.addEventListener("keydown", (e) => {
-    handleInputEvent({ type: "keydown", key: e.key });
-  });
-  window.addEventListener("keyup", (e) => {
-    handleInputEvent({ type: "keyup", key: e.key });
-  });
-  window.addEventListener("mousemove", (e) => {
-    handleInputEvent({ type: "mousemove", x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
-  });
-  window.addEventListener("mousedown", (e) => {
-    handleInputEvent({ type: "mousedown", button: e.button });
-  });
-  window.addEventListener("mouseup", (e) => {
-    handleInputEvent({ type: "mouseup", button: e.button });
-  });
-
-  // 2) Eventos vindos via IPC do main.js (se preload.js estiver ativo)
-  if (window.overlayAPI && typeof window.overlayAPI.onInputEvent === "function") {
-    window.overlayAPI.onInputEvent((payload) => {
-      if (payload && payload.config) {
-        applyConfig(payload.config);
-      } else {
-        handleInputEvent(payload);
-      }
-    });
-  }
-
-  // 3) Conexão WebSocket com reconexão automática
-  let socket = null;
-  let reconnectTimer = null;
-
-  function connectWebSocket() {
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-    }
-
-    try {
-      socket = new WebSocket(WS_URL);
-    } catch {
-      scheduleReconnect();
-      return;
-    }
-
-    socket.addEventListener("message", (event) => {
-      try {
-        const msg = JSON.parse(event.data);
-        if (msg && msg.type === "config") {
-          applyConfig(msg.payload || msg);
-        } else {
-          handleInputEvent(msg);
-        }
-      } catch {
-        // Ignora mensagens JSON inválidas
-      }
-    });
-
-    socket.addEventListener("close", scheduleReconnect);
-    socket.addEventListener("error", () => {
-      try {
-        socket.close();
-      } catch {
-        // Sem ação
-      }
-    });
-  }
-
-  function scheduleReconnect() {
-    if (reconnectTimer) return;
-    reconnectTimer = setTimeout(() => {
-      reconnectTimer = null;
-      connectWebSocket();
-    }, RECONNECT_DELAY_MS);
-  }
-
-  connectWebSocket();
-
-  // Desenha o personagem simples (gato estilo minimalista) reagindo ao teclado e mouse
-  let lastTime = performance.now();
-
-  function drawFrame(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-
-    // Suaviza o retorno das patas
-    state.pawLeftTap = Math.max(0, state.pawLeftTap - dt * 6);
-    state.pawRightTap = Math.max(0, state.pawRightTap - dt * 6);
-    state.blinkTimer += dt;
-
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    ctx.clearRect(0, 0, w, h);
-
-    // Posição base do personagem acima do HUD
-    const cx = w * 0.5;
-    const deskY = h - 68;
-    const scale = Math.min(w / 520, h / 320);
-
-    ctx.save();
-    ctx.translate(cx, deskY);
-    ctx.scale(scale, scale);
-
-    // Deslocamento sutil de cabeça seguindo o mouse
-    const lookX = (state.mouseX - 0.5) * 14;
-    const lookY = (state.mouseY - 0.5) * 8;
-
-    // Orelhas
-    ctx.fillStyle = "#f5f5f5";
-    ctx.strokeStyle = "#18181b";
-    ctx.lineWidth = 3;
-    ctx.lineJoin = "round";
-
-    ctx.beginPath();
-    ctx.moveTo(-66 + lookX * 0.4, -92);
-    ctx.lineTo(-82 + lookX * 0.4, -148);
-    ctx.lineTo(-26 + lookX * 0.4, -112);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(66 + lookX * 0.4, -92);
-    ctx.lineTo(82 + lookX * 0.4, -148);
-    ctx.lineTo(26 + lookX * 0.4, -112);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Parte interna das orelhas
-    ctx.fillStyle = "rgba(217, 165, 179, 0.75)";
-    ctx.beginPath();
-    ctx.moveTo(-62 + lookX * 0.4, -100);
-    ctx.lineTo(-72 + lookX * 0.4, -134);
-    ctx.lineTo(-36 + lookX * 0.4, -112);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(62 + lookX * 0.4, -100);
-    ctx.lineTo(72 + lookX * 0.4, -134);
-    ctx.lineTo(36 + lookX * 0.4, -112);
-    ctx.closePath();
-    ctx.fill();
-
-    // Cabeça / tronco
-    ctx.fillStyle = "#f7f7f7";
-    ctx.beginPath();
-    ctx.moveTo(-98, 0);
-    ctx.bezierCurveTo(-98, -88, -62, -124, lookX * 0.3, -124);
-    ctx.bezierCurveTo(62, -124, 98, -88, 98, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Olhos (piscando a cada ~4 segundos)
-    const isBlinking = state.blinkTimer % 4.2 > 4.05;
-    ctx.fillStyle = "#18181b";
-    if (isBlinking) {
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-42 + lookX, -58 + lookY);
-      ctx.lineTo(-22 + lookX, -58 + lookY);
-      ctx.moveTo(22 + lookX, -58 + lookY);
-      ctx.lineTo(42 + lookX, -58 + lookY);
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.ellipse(-32 + lookX, -58 + lookY, 10, 12, 0, 0, Math.PI * 2);
-      ctx.ellipse(32 + lookX, -58 + lookY, 10, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Brilho dos olhos
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(-28 + lookX, -62 + lookY, 3.5, 0, Math.PI * 2);
-      ctx.arc(36 + lookX, -62 + lookY, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Focinho
-    ctx.strokeStyle = "#18181b";
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-8 + lookX, -42 + lookY);
-    ctx.quadraticCurveTo(0 + lookX, -34 + lookY, 8 + lookX, -42 + lookY);
-    ctx.stroke();
-
-    // Base da mesa (translúcida)
-    ctx.fillStyle = "rgba(22, 22, 26, 0.85)";
-    ctx.fillRect(-160, 0, 320, 8);
-
-    // Pata esquerda (reage a keydown)
-    const leftLift = state.pressedKeys.size > 0 || state.pawLeftTap > 0.1 ? 10 + state.pawLeftTap * 8 : 0;
-    ctx.fillStyle = "#f7f7f7";
-    ctx.strokeStyle = "#18181b";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(-52, 2 - leftLift, 24, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Pata direita (reage ao movimento e clique do mouse)
-    const rightOffsetX = (state.mouseX - 0.5) * 44;
-    const rightOffsetY = (state.mouseY - 0.5) * 14 - state.pawRightTap * 10;
-    ctx.beginPath();
-    ctx.ellipse(64 + rightOffsetX, 2 + rightOffsetY, 22, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.restore();
-    requestAnimationFrame(drawFrame);
-  }
-
-  requestAnimationFrame(drawFrame);
-})();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

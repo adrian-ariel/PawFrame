@@ -1,559 +1,125 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Overlay Free</title>
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <div class="app-shell">
-    <!-- Sidebar esquerda estreita -->
-    <aside class="sidebar" aria-label="Navegação principal">
-      <div class="sidebar-brand" title="Overlay Free">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 10V5l4 3h6l4-3v5a7 7 0 1 1-14 0Z" />
-            <circle cx="9.5" cy="12" r="1" fill="currentColor" stroke="none" />
-            <circle cx="14.5" cy="12" r="1" fill="currentColor" stroke="none" />
-          </svg>
-        </div>
-        <span class="brand-name">Overlay<br />Free</span>
+  <meta charset="utf-8" /><title>PawFrame Studio</title
+  ><link rel="stylesheet" href="styles.css" />
+  <header>
+    <strong
+      ><svg viewBox="0 0 32 32" fill="currentColor">
+        <ellipse cx="5" cy="14" rx="3.4" ry="4.5" />
+        <ellipse cx="12" cy="7" rx="3.5" ry="5" />
+        <ellipse cx="21" cy="7" rx="3.5" ry="5" />
+        <ellipse cx="28" cy="14" rx="3.4" ry="4.5" />
+        <path d="M6 24 Q16 4 26 24 Q29 33 16 29 Q3 33 6 24" /></svg
+      >PawFrame</strong
+    ><span class="slash">/</span> Studio
+    <div class="grow"></div>
+    <button id="floating">Janela flutuante</button
+    ><button class="primary" id="setup">Configurar stream ↗</button>
+  </header>
+  <main>
+    <section>
+      <div class="row">
+        <h1>Gatinho clássico</h1>
+        <span id="status"></span>
       </div>
-
-      <nav class="sidebar-nav">
-        <button class="nav-btn is-active" data-view="studio" type="button" title="Studio">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="14" rx="2" />
-            <path d="M8 21h8M12 18v3" />
-          </svg>
-          <span>Studio</span>
+      <div class="stage">
+        <iframe id="preview" title="Prévia ao vivo"></iframe>
+      </div>
+      <div class="bar">
+        <span>612 × 354 px</span>
+        <div class="grow"></div>
+        Fundo da prévia<button id="back" aria-label="Alternar fundo da prévia">
+          Escuro
         </button>
-
-        <button class="nav-btn" data-view="characters" type="button" title="My Characters">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 11V6l4 3h8l4-3v5a8 8 0 0 1-16 0Z" />
-            <path d="M9 13h.01M15 13h.01" stroke-width="2.4" />
-          </svg>
-          <span>My Characters</span>
-        </button>
-
-        <button class="nav-btn" data-view="settings" type="button" title="Settings">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-          </svg>
-          <span>Settings</span>
-        </button>
+      </div>
+      <div class="source">
+        <div class="row">
+          <b>Fonte de navegador</b><small>OBS Studio</small>
+        </div>
+        <div class="url">
+          <code id="address"></code><button class="copy">Copiar URL</button>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <div class="row">
+        <h2>Ajustes</h2>
+        <button id="reset">Restaurar</button>
+      </div>
+      <nav>
+        <button class="selected" data-page="cat">Overlay</button
+        ><button data-page="win">Janela</button>
       </nav>
+      <div id="cat">
+        <h3>Aparência</h3>
+        <label>Opacidade <output id="opacityOut"></output></label
+        ><input
+          aria-label="Opacidade"
+          type="range"
+          id="opacity"
+          min="20"
+          max="100"
+        />
+        <label>Cor do destaque<input type="color" id="accent" /></label>
+        <label>Espelhar gatinho<input type="checkbox" id="mirror" /></label>
+        <label>Respiração<input type="checkbox" id="breathe" /></label>
+        <h3>Reações</h3>
+        <label>Teclado<input id="keyboardHook" type="checkbox" /></label>
+        <label>Mouse<input id="mouseHook" type="checkbox" /></label>
+        <label
+          >Mostrar nomes das teclas e cliques<input id="labels" type="checkbox"
+        /></label>
+        <label>Duração mínima<output id="durationOut"></output></label
+        ><input
+          aria-label="Duração mínima"
+          type="range"
+          id="duration"
+          min="100"
+          max="600"
+          step="20"
+        />
+      </div>
+      <div id="win" hidden>
+        <h3>Janela flutuante</h3>
+        <label>Tamanho<output id="scaleOut"></output></label
+        ><input
+          aria-label="Tamanho"
+          type="range"
+          id="scale"
+          min="50"
+          max="200"
+        />
+        <label>Sempre no topo<input id="alwaysOnTop" type="checkbox" /></label
+        ><label
+          >Ignorar cliques<input id="clickThrough" type="checkbox"
+        /></label>
+        <p>
+          Desative “Ignorar cliques” para arrastar a janela. Use Ctrl + Shift +
+          O para mostrar ou ocultar.
+        </p>
+      </div>
+      <button id="pause">Pausar reações</button>
+      <p>Pause antes de digitar dados privados.</p>
     </aside>
-
-    <!-- Área principal -->
-    <main class="workspace">
-      <!-- ==================== VIEW: STUDIO ==================== -->
-      <section class="view" id="view-studio">
-        <header class="topbar">
-          <div class="topbar-title">
-            <h1>Studio</h1>
-            <p class="subtitle">Controle o overlay animado em tempo real para suas lives no OBS</p>
-          </div>
-          <div class="topbar-actions">
-            <button class="btn" id="btnToggleFloating" type="button">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="14" rx="2" />
-                <path d="M9 12h6M12 9v6" />
-              </svg>
-              <span>Mostrar janela flutuante</span>
-            </button>
-            <button class="btn btn--primary" id="btnConfigStream" type="button">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="2" />
-                <path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14" />
-              </svg>
-              <span>Configurar stream</span>
-            </button>
-          </div>
-        </header>
-
-        <!-- Grade principal: Preview + Painel direito -->
-        <div class="main-grid">
-          <div class="panel preview-panel">
-            <div class="preview-stage" id="previewStage">
-              <div class="preview-badges">
-                <span class="badge badge--active" id="previewActiveChar">Neko Branco</span>
-                <span class="badge" id="previewLayoutBadge">Mouse + Full</span>
-              </div>
-
-              <!-- Preview SVG: Gato branco estilo anime digitando e segurando mouse -->
-              <svg id="characterPreviewSvg" class="character-svg" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gato branco estilo anime digitando em um teclado e segurando um mouse">
-                <!-- Mesa / Desk -->
-                <rect x="0" y="250" width="640" height="110" fill="#171717" />
-                <line x1="0" y1="250" x2="640" y2="250" stroke="#2c2c2c" stroke-width="2" />
-
-                <!-- Orelhas -->
-                <polygon points="245,148 228,82 288,122" fill="#f5f5f5" stroke="#222" stroke-width="3" stroke-linejoin="round" />
-                <polygon points="248,136 239,96 274,122" fill="#d9a5b3" opacity="0.65" />
-                <polygon points="395,148 412,82 352,122" fill="#f5f5f5" stroke="#222" stroke-width="3" stroke-linejoin="round" />
-                <polygon points="392,136 401,96 366,122" fill="#d9a5b3" opacity="0.65" />
-
-                <!-- Cabeça e corpo -->
-                <path d="M210,252 C210,165 250,118 320,118 C390,118 430,165 430,252 Z" fill="#f7f7f7" stroke="#222" stroke-width="3" />
-
-                <!-- Franja estilo anime -->
-                <path d="M286,121 Q300,152 312,132 Q325,156 338,130 Q348,148 358,123" fill="none" stroke="#cfcfcf" stroke-width="2.5" stroke-linecap="round" />
-
-                <!-- Olhos anime -->
-                <g class="cat-eyes">
-                  <ellipse cx="282" cy="186" rx="13" ry="15" fill="#181818" />
-                  <circle cx="286" cy="180" r="4.5" fill="#ffffff" />
-                  <circle cx="278" cy="192" r="2" fill="#ffffff" opacity="0.8" />
-                  <ellipse cx="358" cy="186" rx="13" ry="15" fill="#181818" />
-                  <circle cx="362" cy="180" r="4.5" fill="#ffffff" />
-                  <circle cx="354" cy="192" r="2" fill="#ffffff" opacity="0.8" />
-                </g>
-
-                <!-- Bochechas e focinho -->
-                <ellipse cx="258" cy="204" rx="10" ry="5" fill="#e6a9b6" opacity="0.45" />
-                <ellipse cx="382" cy="204" rx="10" ry="5" fill="#e6a9b6" opacity="0.45" />
-                <path d="M312,202 Q320,210 328,202" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round" />
-                <path d="M320,206 Q313,215 306,211 M320,206 Q327,215 334,211" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" />
-
-                <!-- Teclado mecânico -->
-                <g id="previewKeyboard">
-                  <rect x="170" y="256" width="235" height="62" rx="10" fill="#232323" stroke="#3c3c3c" stroke-width="2" />
-                  <g fill="#383838">
-                    <rect x="184" y="268" width="20" height="12" rx="3" />
-                    <rect x="208" y="268" width="20" height="12" rx="3" />
-                    <rect x="232" y="268" width="20" height="12" rx="3" />
-                    <rect x="256" y="268" width="20" height="12" rx="3" />
-                    <rect x="280" y="268" width="20" height="12" rx="3" />
-                    <rect x="304" y="268" width="20" height="12" rx="3" />
-                    <rect x="328" y="268" width="20" height="12" rx="3" />
-                    <rect x="352" y="268" width="38" height="12" rx="3" />
-
-                    <rect x="184" y="284" width="26" height="12" rx="3" />
-                    <rect x="214" y="284" width="20" height="12" rx="3" />
-                    <rect x="238" y="284" width="20" height="12" rx="3" />
-                    <rect x="262" y="284" width="20" height="12" rx="3" />
-                    <rect x="286" y="284" width="20" height="12" rx="3" />
-                    <rect x="310" y="284" width="20" height="12" rx="3" />
-                    <rect x="334" y="284" width="20" height="12" rx="3" />
-                    <rect x="358" y="284" width="32" height="12" rx="3" />
-
-                    <rect x="184" y="300" width="32" height="10" rx="3" />
-                    <rect x="222" y="300" width="124" height="10" rx="3" />
-                    <rect x="352" y="300" width="38" height="10" rx="3" />
-                  </g>
-                </g>
-
-                <!-- Mousepad e Mouse -->
-                <g id="previewMouse">
-                  <rect x="430" y="252" width="106" height="72" rx="10" fill="#1f1f1f" stroke="#333" stroke-width="1.5" />
-                  <rect x="458" y="260" width="46" height="60" rx="22" fill="#2c2c2c" stroke="#444" stroke-width="2" />
-                  <line x1="481" y1="262" x2="481" y2="286" stroke="#555" stroke-width="2" />
-                  <rect x="478" y="270" width="6" height="12" rx="3" fill="#e5e5e5" />
-                </g>
-
-                <!-- Pata esquerda (digitando) -->
-                <g class="paw-left">
-                  <ellipse cx="268" cy="264" rx="24" ry="18" fill="#f7f7f7" stroke="#222" stroke-width="3" />
-                  <ellipse cx="268" cy="268" rx="9" ry="7" fill="#d9a5b3" opacity="0.7" />
-                </g>
-
-                <!-- Pata direita (no mouse) -->
-                <g class="paw-right">
-                  <ellipse cx="478" cy="276" rx="22" ry="17" fill="#f7f7f7" stroke="#222" stroke-width="3" />
-                  <ellipse cx="478" cy="280" rx="8" ry="6" fill="#d9a5b3" opacity="0.7" />
-                </g>
-              </svg>
-
-              <div class="preview-footer-bar">
-                <span class="status-dot" aria-hidden="true"></span>
-                <span>Overlay ativo localmente • WebSocket conectado</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Painel direito: Abas Display / Input -->
-          <aside class="right-column">
-            <div class="panel controls-panel">
-              <div class="segmented" role="tablist" aria-label="Controles do overlay">
-                <button class="segmented-btn is-active" data-tab="display" role="tab" aria-selected="true" type="button">Display</button>
-                <button class="segmented-btn" data-tab="input" role="tab" aria-selected="false" type="button">Input</button>
-              </div>
-
-              <!-- Aba Display -->
-              <div class="tab-panel" id="tab-display">
-                <div class="field">
-                  <div class="field-header">
-                    <label for="opacityRange">Opacidade</label>
-                    <span class="field-value" id="opacityValue">100%</span>
-                  </div>
-                  <input id="opacityRange" type="range" min="10" max="100" value="100" />
-                </div>
-
-                <div class="field">
-                  <div class="field-header">
-                    <label for="scaleRange">Tamanho da janela flutuante</label>
-                    <span class="field-value" id="scaleValue">100%</span>
-                  </div>
-                  <input id="scaleRange" type="range" min="50" max="200" value="100" />
-                </div>
-
-                <div class="toggle-list">
-                  <div class="toggle-row">
-                    <span>Manter no topo</span>
-                    <label class="switch">
-                      <input id="toggleAlwaysOnTop" type="checkbox" checked />
-                      <span class="switch-track"></span>
-                    </label>
-                  </div>
-
-                  <div class="toggle-row">
-                    <span>Click through</span>
-                    <label class="switch">
-                      <input id="toggleClickThrough" type="checkbox" />
-                      <span class="switch-track"></span>
-                    </label>
-                  </div>
-
-                  <div class="toggle-row">
-                    <span>Espelhar personagem</span>
-                    <label class="switch">
-                      <input id="toggleMirror" type="checkbox" />
-                      <span class="switch-track"></span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Aba Input -->
-              <div class="tab-panel is-hidden" id="tab-input">
-                <div class="field">
-                  <div class="field-header">
-                    <label for="sensitivityRange">Sensibilidade do mouse</label>
-                    <span class="field-value" id="sensitivityValue">100%</span>
-                  </div>
-                  <input id="sensitivityRange" type="range" min="20" max="200" value="100" />
-                </div>
-
-                <div class="toggle-list">
-                  <div class="toggle-row">
-                    <span>Capturar teclado global</span>
-                    <label class="switch">
-                      <input id="toggleKeyboardHook" type="checkbox" checked />
-                      <span class="switch-track"></span>
-                    </label>
-                  </div>
-
-                  <div class="toggle-row">
-                    <span>Capturar cliques do mouse</span>
-                    <label class="switch">
-                      <input id="toggleMouseHook" type="checkbox" checked />
-                      <span class="switch-track"></span>
-                    </label>
-                  </div>
-
-                  <div class="toggle-row">
-                    <span>Reagir a controle / gamepad</span>
-                    <label class="switch">
-                      <input id="toggleGamepadHook" type="checkbox" />
-                      <span class="switch-track"></span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
-
-        <!-- Grade inferior: Layout + Desk -->
-        <div class="bottom-grid">
-          <div class="panel">
-            <div class="panel-header">
-              <h2>Layout</h2>
-              <span class="panel-meta">Modo de reação</span>
-            </div>
-            <div class="layout-options" id="layoutOptions">
-              <button class="option-pill is-active" data-layout="mouse-full" type="button">Mouse + Full</button>
-              <button class="option-pill" data-layout="mouse-compact" type="button">Mouse + Compact</button>
-              <button class="option-pill" data-layout="arrows-full" type="button">Setas + Full</button>
-              <button class="option-pill" data-layout="arrows-compact" type="button">Setas + Compact</button>
-              <button class="option-pill" data-layout="gamepad" type="button">Gamepad</button>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-header">
-              <h2>Desk</h2>
-              <button class="btn btn--sm" id="btnCreateDesk" type="button">+ Criar desk</button>
-            </div>
-            <div class="desk-grid" id="deskGrid">
-              <button class="desk-card is-active" data-desk="obsidian" type="button">
-                <span class="desk-swatch desk-swatch--obsidian"></span>
-                <span>Obsidian</span>
-              </button>
-              <button class="desk-card" data-desk="matte-gray" type="button">
-                <span class="desk-swatch desk-swatch--gray"></span>
-                <span>Matte Gray</span>
-              </button>
-              <button class="desk-card" data-desk="wood-dark" type="button">
-                <span class="desk-swatch desk-swatch--wood"></span>
-                <span>Dark Wood</span>
-              </button>
-              <button class="desk-card" data-desk="transparent" type="button">
-                <span class="desk-swatch desk-swatch--none"></span>
-                <span>Transparente</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Seção Characters -->
-        <section class="panel characters-section">
-          <div class="section-toolbar">
-            <div class="section-title-group">
-              <h2>Characters</h2>
-              <span class="counter-pill" id="characterCount">6</span>
-            </div>
-
-            <div class="filter-bar" id="characterFilters" role="tablist" aria-label="Filtrar personagens">
-              <button class="filter-btn is-active" data-filter="all" type="button">Todos</button>
-              <button class="filter-btn" data-filter="gatos" type="button">Gatos</button>
-              <button class="filter-btn" data-filter="pets" type="button">Pets</button>
-              <button class="filter-btn" data-filter="anime" type="button">Anime</button>
-              <button class="filter-btn" data-filter="custom" type="button">Custom</button>
-              <button class="filter-btn" data-filter="gratis" type="button">Grátis</button>
-            </div>
-
-            <button class="btn btn--primary" id="btnCreateCharacter" type="button">+ Criar personagem</button>
-          </div>
-
-          <div class="character-grid overlay-list" id="characterGrid">
-            <article class="character-card is-active" data-category="gatos anime gratis">
-              <div class="character-thumb">
-                <span class="badge badge--active">Ativo</span>
-                <svg viewBox="0 0 120 80" width="84" height="56" fill="none">
-                  <polygon points="35,34 29,14 48,26" fill="#f5f5f5" />
-                  <polygon points="85,34 91,14 72,26" fill="#f5f5f5" />
-                  <path d="M26,72 C26,42 40,26 60,26 C80,26 94,42 94,72 Z" fill="#f5f5f5" />
-                  <circle cx="48" cy="48" r="4" fill="#181818" />
-                  <circle cx="72" cy="48" r="4" fill="#181818" />
-                </svg>
-              </div>
-              <div class="character-info">
-                <h3>Neko Branco</h3>
-                <span class="character-tag">Gatos • Anime</span>
-              </div>
-            </article>
-
-            <article class="character-card" data-category="gatos gratis">
-              <div class="character-thumb">
-                <span class="badge badge--free">Grátis</span>
-                <svg viewBox="0 0 120 80" width="84" height="56" fill="none">
-                  <polygon points="35,34 29,14 48,26" fill="#2c2c2c" stroke="#555" stroke-width="2" />
-                  <polygon points="85,34 91,14 72,26" fill="#2c2c2c" stroke="#555" stroke-width="2" />
-                  <path d="M26,72 C26,42 40,26 60,26 C80,26 94,42 94,72 Z" fill="#2c2c2c" stroke="#555" stroke-width="2" />
-                  <circle cx="48" cy="48" r="4" fill="#f5f5f5" />
-                  <circle cx="72" cy="48" r="4" fill="#f5f5f5" />
-                </svg>
-              </div>
-              <div class="character-info">
-                <h3>Neko Shadow</h3>
-                <span class="character-tag">Gatos</span>
-              </div>
-            </article>
-
-            <article class="character-card" data-category="pets gratis">
-              <div class="character-thumb">
-                <span class="badge badge--free">Grátis</span>
-                <svg viewBox="0 0 120 80" width="84" height="56" fill="none">
-                  <ellipse cx="32" cy="36" rx="10" ry="18" fill="#8b6b4a" />
-                  <ellipse cx="88" cy="36" rx="10" ry="18" fill="#8b6b4a" />
-                  <path d="M28,72 C28,42 42,26 60,26 C78,26 92,42 92,72 Z" fill="#b08968" />
-                  <circle cx="48" cy="48" r="4" fill="#181818" />
-                  <circle cx="72" cy="48" r="4" fill="#181818" />
-                </svg>
-              </div>
-              <div class="character-info">
-                <h3>Shiba Dev</h3>
-                <span class="character-tag">Pets</span>
-              </div>
-            </article>
-
-            <article class="character-card" data-category="anime gratis">
-              <div class="character-thumb">
-                <span class="badge badge--free">Grátis</span>
-                <svg viewBox="0 0 120 80" width="84" height="56" fill="none">
-                  <path d="M28,72 C28,36 42,20 60,20 C78,20 92,36 92,72 Z" fill="#d4d4d4" />
-                  <circle cx="48" cy="48" r="4" fill="#181818" />
-                  <circle cx="72" cy="48" r="4" fill="#181818" />
-                  <rect x="44" y="24" width="32" height="8" rx="4" fill="#2a2a2a" />
-                </svg>
-              </div>
-              <div class="character-info">
-                <h3>Chibi Mono</h3>
-                <span class="character-tag">Anime</span>
-              </div>
-            </article>
-
-            <article class="character-card" data-category="pets custom gratis">
-              <div class="character-thumb">
-                <span class="badge badge--free">Grátis</span>
-                <svg viewBox="0 0 120 80" width="84" height="56" fill="none">
-                  <circle cx="36" cy="28" r="10" fill="#4a4a4a" />
-                  <circle cx="84" cy="28" r="10" fill="#4a4a4a" />
-                  <path d="M28,72 C28,42 42,28 60,28 C78,28 92,42 92,72 Z" fill="#e5e5e5" />
-                  <circle cx="48" cy="48" r="4" fill="#181818" />
-                  <circle cx="72" cy="48" r="4" fill="#181818" />
-                </svg>
-              </div>
-              <div class="character-info">
-                <h3>Panda Minimal</h3>
-                <span class="character-tag">Pets • Custom</span>
-              </div>
-            </article>
-
-            <article class="character-card" data-category="custom anime gratis">
-              <div class="character-thumb">
-                <span class="badge badge--free">Grátis</span>
-                <svg viewBox="0 0 120 80" width="84" height="56" fill="none">
-                  <polygon points="36,34 30,12 50,26" fill="#e5e5e5" />
-                  <polygon points="84,34 90,12 70,26" fill="#e5e5e5" />
-                  <path d="M26,72 C26,42 40,26 60,26 C80,26 94,42 94,72 Z" fill="#a3a3a3" />
-                  <circle cx="48" cy="48" r="4" fill="#181818" />
-                  <circle cx="72" cy="48" r="4" fill="#181818" />
-                </svg>
-              </div>
-              <div class="character-info">
-                <h3>Kitsune IA</h3>
-                <span class="character-tag">Custom • IA</span>
-              </div>
-            </article>
-          </div>
-
-          <div class="pagination" aria-label="Paginação de personagens">
-            <button class="icon-btn" type="button" aria-label="Página anterior" disabled>&lsaquo;</button>
-            <button class="page-btn is-active" type="button">1</button>
-            <button class="page-btn" type="button">2</button>
-            <button class="icon-btn" type="button" aria-label="Próxima página">&rsaquo;</button>
-          </div>
-        </section>
-      </section>
-
-      <!-- ==================== VIEW: MY CHARACTERS ==================== -->
-      <section class="view is-hidden" id="view-characters">
-        <header class="topbar">
-          <div class="topbar-title">
-            <h1>My Characters</h1>
-            <p class="subtitle">Gerencie seus personagens padrão e criações personalizadas com IA</p>
-          </div>
-          <div class="topbar-actions">
-            <button class="btn btn--primary" id="btnNewCharacterGallery" type="button">+ Criar personagem</button>
-          </div>
-        </header>
-
-        <div class="panel">
-          <div class="gallery-grid" id="myCharactersGallery">
-            <article class="gallery-card">
-              <div class="gallery-card-top">
-                <span class="badge badge--active">Ativo</span>
-                <div class="gallery-actions">
-                  <button class="icon-btn" type="button" title="Editar" aria-label="Editar Neko Branco">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-                  </button>
-                  <button class="icon-btn icon-btn--danger" type="button" title="Excluir" aria-label="Excluir Neko Branco">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
-                  </button>
-                </div>
-              </div>
-              <h3>Neko Branco</h3>
-              <p class="muted">Padrão • Gatos / Anime</p>
-            </article>
-
-            <article class="gallery-card">
-              <div class="gallery-card-top">
-                <span class="badge badge--free">Grátis</span>
-                <div class="gallery-actions">
-                  <button class="icon-btn" type="button" title="Editar" aria-label="Editar Kitsune IA">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-                  </button>
-                  <button class="icon-btn icon-btn--danger" type="button" title="Excluir" aria-label="Excluir Kitsune IA">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
-                  </button>
-                </div>
-              </div>
-              <h3>Kitsune IA</h3>
-              <p class="muted">Custom • Prompt guiado</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== VIEW: SETTINGS ==================== -->
-      <section class="view is-hidden" id="view-settings">
-        <header class="topbar">
-          <div class="topbar-title">
-            <h1>Settings</h1>
-            <p class="subtitle">Preferências gerais, desempenho, OBS e IA padrão</p>
-          </div>
-          <div class="topbar-actions">
-            <button class="btn btn--primary" id="btnSaveSettings" type="button">Salvar alterações</button>
-          </div>
-        </header>
-
-        <div class="settings-grid">
-          <div class="panel">
-            <h2>Geral</h2>
-            <div class="field">
-              <label for="settingTheme">Tema</label>
-              <select id="settingTheme" class="input">
-                <option value="dark" selected>Dark Minimalista</option>
-                <option value="oled">OLED Black</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="settingFps">Limite de FPS do overlay</label>
-              <select id="settingFps" class="input">
-                <option value="30">30 FPS</option>
-                <option value="60" selected>60 FPS</option>
-                <option value="120">120 FPS</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="panel">
-            <h2>OBS &amp; Atalhos</h2>
-            <div class="field">
-              <label for="settingObsPort">Porta WebSocket local</label>
-              <input id="settingObsPort" class="input" type="number" value="4455" />
-            </div>
-            <div class="field">
-              <label for="settingHotkey">Atalho para mostrar/ocultar</label>
-              <input id="settingHotkey" class="input" type="text" value="Ctrl + Shift + O" />
-            </div>
-          </div>
-
-          <div class="panel">
-            <h2>IA padrão para criação</h2>
-            <div class="field">
-              <label for="settingDefaultAi">Provedor preferido (prompt guiado)</label>
-              <select id="settingDefaultAi" class="input">
-                <option value="chatgpt" selected>ChatGPT</option>
-                <option value="gemini">Gemini</option>
-                <option value="claude">Claude</option>
-                <option value="custom">Outro / Manual</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- Toast de feedback -->
-  <div class="toast is-hidden" id="toast" role="status" aria-live="polite"></div>
-
+  </main>
+  <dialog>
+    <div class="row">
+      <h2>Configurar stream</h2>
+      <button id="close">Fechar</button>
+    </div>
+    <h3>Navegador no OBS</h3>
+    <p>
+      Em Fontes, adicione um Navegador. Cole a URL e defina 612 × 354 pixels. O
+      fundo da prévia fica só no Studio.
+    </p>
+    <button class="copy primary">Copiar URL</button>
+    <h3>Captura de janela</h3>
+    <p>
+      Abra a janela flutuante e selecione PawFrame Overlay na fonte Captura de
+      janela.
+    </p>
+    <button id="show">Abrir janela</button>
+    <p>Mantenha o PawFrame aberto enquanto transmite.</p>
+  </dialog>
   <script src="app.js"></script>
-</body>
 </html>

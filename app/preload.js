@@ -10,6 +10,10 @@ contextBridge.exposeInMainWorld("overlayAPI", {
 
   // Fecha ou esconde a janela flutuante do overlay
   closeOverlay: () => ipcRenderer.invoke("overlay:close"),
+  hideOverlay: () => ipcRenderer.invoke("overlay:close"),
+  updateSettings: (config) => ipcRenderer.invoke("overlay:send-config", config),
+  getStatus: () => ipcRenderer.invoke("overlay:status"),
+  copyUrl: () => ipcRenderer.invoke("overlay:copy-url"),
 
   // Ativa/desativa o modo click-through (cliques atravessam o overlay)
   setClickThrough: (enabled) => ipcRenderer.invoke("overlay:set-click-through", Boolean(enabled)),

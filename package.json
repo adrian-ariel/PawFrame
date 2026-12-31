@@ -1,8 +1,8 @@
 {
-  "name": "anime-stream-overlay",
+  "name": "pawframe",
   "version": "1.0.0",
-  "description": "Anime Stream Overlay - JoJo interactive overlays for OBS",
-  "main": "server/index.js",
+  "description": "PawFrame Studio para OBS",
+  "main": "app/main.js",
   "scripts": {
     "start": "electron app/main.js",
     "server": "node server/index.js",

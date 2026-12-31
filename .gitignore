@@ -1,5 +1,7 @@
 # Dependências
 node_modules/
+input-hook/bin/
+input-hook/obj/
 packages/
 
 # Build / distribuição
@@ -27,6 +29,7 @@ config.json
 # Ambiente
 .env
 .env.*
+!.env.example
 
 # Sistema operacional
 .DS_Store

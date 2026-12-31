@@ -37,6 +37,7 @@ class Program {
         IntPtr moduleHandle = GetModuleHandle(curModule.ModuleName);
         _kbHook = SetWindowsHookEx(WH_KEYBOARD_LL, _kbProc, moduleHandle, 0);
         _msHook = SetWindowsHookEx(WH_MOUSE_LL, _msProc, moduleHandle, 0);
+        if (_kbHook == IntPtr.Zero || _msHook == IntPtr.Zero) return;
         Emit(new { type = "ready" });
         Application.Run();
         UnhookWindowsHookEx(_kbHook);
@@ -46,7 +47,12 @@ class Program {
     private static IntPtr KbHookCallback(int nCode, IntPtr wParam, IntPtr lParam) {
         if (nCode >= 0) {
             int vk = Marshal.ReadInt32(lParam);
-            string key = ((Keys)vk).ToString();
+            int scan = Marshal.ReadInt32(lParam, 4);
+            bool extended = (Marshal.ReadInt32(lParam, 8) & 1) != 0;
+            var name = new System.Text.StringBuilder(64);
+            int length = GetKeyNameText((scan << 16) | (extended ? 1 << 24 : 0), name, name.Capacity);
+            string key = length > 0 ? name.ToString() : ((Keys)vk).ToString();
+            if (vk == 13 && extended) { vk = 269; key = "Num Enter"; }
             if (wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN) {
                 Emit(new { type = "keydown", key, vk });
             } else if (wParam == (IntPtr)WM_KEYUP || wParam == (IntPtr)WM_SYSKEYUP) {
@@ -106,6 +112,9 @@ class Program {
         public uint time;
         public IntPtr dwExtraInfo;
     }
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    private static extern int GetKeyNameText(int code, System.Text.StringBuilder name, int size);
 
     [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelProc lpfn, IntPtr hMod, uint dwThreadId);
