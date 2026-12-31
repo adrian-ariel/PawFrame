@@ -18,10 +18,14 @@ const express = require("express");
 const http = require("http");
 const fs = require("fs");
 const { spawn } = require("child_process");
-// Preserve the existing preference directory when the product is renamed.
-app.setName("pawframe");
+// Keep the old data directory so existing preferences survive the rename.
+const smokeProfile = !app.isPackaged && process.env.PROFRAME_TEST_USER_DATA;
+if (smokeProfile) fs.mkdirSync(smokeProfile, { recursive: true });
+app.setPath("userData", smokeProfile || path.join(app.getPath("appData"), "pawframe"));
+app.setName("ProFrame");
 
-const WS_PORT = 8787;
+const testPort = !app.isPackaged && Number(process.env.PROFRAME_TEST_PORT);
+const WS_PORT = testPort >= 1024 && testPort <= 65535 ? testPort : 8787;
 const WS_PATH = "/ws";
 const TOGGLE_SHORTCUT = "CommandOrControl+Shift+O";
 
@@ -32,7 +36,21 @@ let isClickThrough = true;
 let httpServer = null;
 let hookProcess = null;
 let hookReady = false;
-let currentConfig = { paused: true };
+let hookRetry = null, hookFailures = 0, quitting = false, hookError = "";
+let lastInputAt = 0;
+let pauseShortcut = "CommandOrControl+Shift+P";
+let currentConfig = { paused: false };
+let preferences = null, saveTimer = null;
+function preferencesPath() { return path.join(app.getPath("userData"), "proframe-preferences.json"); }
+function savePreferences() {
+  if (!preferences) return;
+  try {
+    fs.mkdirSync(path.dirname(preferencesPath()), { recursive: true });
+    const temp = preferencesPath() + ".tmp";
+    fs.writeFileSync(temp, JSON.stringify(preferences, null, 2), "utf8");
+    fs.renameSync(temp, preferencesPath());
+  } catch (error) { console.error("Falha ao salvar preferências:", error.message); }
+}
 
 // Cria o servidor WebSocket local para distribuir eventos em ws://127.0.0.1:8787/ws
 function startWebSocketServer() {
@@ -46,6 +64,8 @@ function startWebSocketServer() {
   web.get("/overlay/overlay.js", (_req, res) =>
     res.sendFile(path.join(__dirname, "overlay.js")),
   );
+  for (const file of ["keyboard.js", "scene.js"])
+    web.get("/overlay/" + file, (_req, res) => res.sendFile(path.join(__dirname, file)));
   web.get("/overlay/overlay.css", (_req, res) =>
     res.sendFile(path.join(__dirname, "overlay.css")),
   );
@@ -75,12 +95,21 @@ function startWebSocketServer() {
 }
 
 function startInputHook() {
+  if (quitting || hookProcess) return;
   const exe = app.isPackaged
     ? path.join(process.resourcesPath, "input-hook", "InputHook.exe")
     : path.join(__dirname, "..", "input-hook", "bin", "InputHook.exe");
   if (!fs.existsSync(exe)) {
-    console.warn("Captura global indisponível: execute npm run build:hook.");
+    hookError = "Executável de captura ausente. Reinstale o aplicativo.";
+    console.warn(hookError);
     return;
+  }
+  function retry() {
+    hookReady = false;
+    hookProcess = null;
+    if (quitting || hookRetry) return;
+    const delay = Math.min(30000, 1000 * 2 ** Math.min(hookFailures++, 5));
+    hookRetry = setTimeout(() => { hookRetry = null; startInputHook(); }, delay);
   }
   hookProcess = spawn(exe, [], {
     windowsHide: true,
@@ -96,9 +125,12 @@ function startInputHook() {
         const event = JSON.parse(line);
         if (event.type === "ready") {
           hookReady = true;
+          hookFailures = 0;
+          hookError = "";
           continue;
         }
         if (currentConfig.paused) continue;
+        if (["keydown", "mousedown", "mousewheel"].includes(event.type)) lastInputAt = Date.now();
         if (event.type === "mousemove") {
           const point = screen.screenToDipPoint({ x: event.x, y: event.y });
           const b = screen.getDisplayNearestPoint(point).bounds;
@@ -115,7 +147,7 @@ function startInputHook() {
         )
           continue;
         if (typeof event.button === "string")
-          event.button = { left: 0, middle: 1, right: 2 }[event.button];
+          event.button = { left: 0, middle: 1, right: 2, x1: 3, x2: 4 }[event.button];
         for (const client of wss.clients)
           if (client.readyState === 1) client.send(JSON.stringify(event));
       } catch (_) {
@@ -127,13 +159,30 @@ function startInputHook() {
     console.error("Captura de entrada:", data.toString().trim()),
   );
   hookProcess.on("error", (error) => {
-    hookReady = false;
+    hookError = error.message;
     console.error("Erro na captura de entrada:", error.message);
+    retry();
   });
-  hookProcess.on("exit", () => {
-    hookReady = false;
-    hookProcess = null;
+  hookProcess.on("exit", (code) => {
+    if (!quitting) hookError = "Captura interrompida (" + code + "). Tentando novamente.";
+    retry();
   });
+}
+
+function setPauseShortcut(accelerator) {
+  const allowed = ["CommandOrControl+Shift+P", "CommandOrControl+Shift+F9", "CommandOrControl+Shift+F10", "CommandOrControl+Shift+F11"];
+  if (!allowed.includes(accelerator) || accelerator === pauseShortcut) return true;
+  if (!globalShortcut.register(accelerator, togglePause)) return false;
+  globalShortcut.unregister(pauseShortcut);
+  pauseShortcut = accelerator;
+  return true;
+}
+function togglePause() {
+  currentConfig.paused = !currentConfig.paused;
+  const message = JSON.stringify({ type: "config", payload: currentConfig });
+  if (wss) for (const client of wss.clients) if (client.readyState === 1) client.send(message);
+  if (panelWindow && !panelWindow.isDestroyed())
+    panelWindow.webContents.send("overlay:paused", currentConfig.paused);
 }
 
 // Cria a janela principal do painel de controle (index.html)
@@ -230,9 +279,23 @@ function toggleOverlayVisibility() {
 
 // Registra canais IPC entre painel e overlay
 function registerIpcHandlers() {
+  ipcMain.handle("preferences:read", () => {
+    try { return JSON.parse(fs.readFileSync(preferencesPath(), "utf8")); }
+    catch { return null; }
+  });
+  ipcMain.handle("preferences:write", (_event, value) => {
+    if (!value || typeof value !== "object" || JSON.stringify(value).length > 1000000) return false;
+    preferences = value;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(savePreferences, 300);
+    return true;
+  });
   ipcMain.handle("overlay:status", () => ({
     visible: !!overlayWindow?.isVisible(),
     hookAvailable: hookReady,
+    hookError,
+    lastInputAt,
+    pauseShortcut,
     url: `http://127.0.0.1:${WS_PORT}/overlay/`,
   }));
   ipcMain.handle("overlay:copy-url", () => {
@@ -261,6 +324,8 @@ function registerIpcHandlers() {
 
   ipcMain.handle("overlay:send-config", (_event, config) => {
     if (!config || typeof config !== "object") return { ok: false };
+    const shortcutOk = !config.pauseShortcut || setPauseShortcut(config.pauseShortcut);
+    if (!shortcutOk) config = { ...config, pauseShortcut };
     currentConfig = { ...currentConfig, ...config };
 
     // Aplica propriedades nativas da janela quando presentes
@@ -285,13 +350,13 @@ function registerIpcHandlers() {
 
     // Também envia para clientes WebSocket (ex.: Browser Source direto no OBS)
     if (wss) {
-      const msg = JSON.stringify({ type: "config", payload: config });
+      const msg = JSON.stringify({ type: "config", payload: currentConfig });
       wss.clients.forEach((client) => {
         if (client.readyState === 1) client.send(msg);
       });
     }
 
-    return { ok: true };
+    return { ok: true, shortcutOk, pauseShortcut };
   });
 }
 
@@ -308,18 +373,7 @@ else
     globalShortcut.register(TOGGLE_SHORTCUT, () => {
       toggleOverlayVisibility();
     });
-    globalShortcut.register("CommandOrControl+Shift+P", () => {
-      currentConfig.paused = !currentConfig.paused;
-      const message = JSON.stringify({
-        type: "config",
-        payload: currentConfig,
-      });
-      if (wss)
-        for (const client of wss.clients)
-          if (client.readyState === 1) client.send(message);
-      if (panelWindow && !panelWindow.isDestroyed())
-        panelWindow.webContents.send("overlay:paused", currentConfig.paused);
-    });
+    globalShortcut.register(pauseShortcut, togglePause);
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {
@@ -329,6 +383,10 @@ else
   });
 
 app.on("will-quit", () => {
+  quitting = true;
+  clearTimeout(saveTimer);
+  savePreferences();
+  if (hookRetry) clearTimeout(hookRetry);
   globalShortcut.unregisterAll();
   if (hookProcess) hookProcess.kill();
   if (httpServer) httpServer.close();

@@ -16,10 +16,12 @@ const defaults = {
   keyColor: "#fffefa",
   textColor: "#26242b",
   keyboardLight: false,
+  fullKeyboard: false,
   lightColor: "#80bfff",
   lightIntensity: 0.7,
   fps: 60,
   duration: 220,
+  pauseShortcut: "CommandOrControl+Shift+P",
 };
 let config = { ...defaults },
   visible = false;
@@ -30,7 +32,7 @@ function sync() {
   for (const k in defaults) {
     const el = $(k);
     if (el.type === "checkbox") el.checked = config[k];
-    else if (el.type === "color") el.value = config[k];
+    else if (el.type === "color" || el.tagName === "SELECT") el.value = config[k];
     else {
       el.value = Math.round(
         config[k] * (["duration", "fps"].includes(k) ? 1 : 100),
@@ -41,7 +43,23 @@ function sync() {
   }
   $("pause").textContent = config.paused ? "Retomar reações" : "Pausar reações";
   localStorage.setItem("pawframe-settings", JSON.stringify(config));
-  api.sendConfig(config).then(refresh);
+  persist();
+  api.sendConfig(config).then(result => {
+    $("shortcutStatus").textContent = result.shortcutOk === false
+      ? "Atalho em uso por outro aplicativo. Escolha outro."
+      : "Atalho global registrado.";
+    if (result.shortcutOk === false) {
+      config.pauseShortcut = result.pauseShortcut;
+      $("pauseShortcut").value = config.pauseShortcut;
+      persist();
+    }
+    refresh();
+  });
+}
+function persist() {
+  let presets = {};
+  try { presets = JSON.parse(localStorage.getItem("pawframe-presets") || "{}"); } catch {}
+  api.writePreferences({ version: 2, settings: config, presets });
 }
 for (const k in defaults)
   $(k).oninput = ({ target: t }) => {
@@ -107,10 +125,39 @@ async function refresh() {
       ? "Reações pausadas"
       : "Captura ativa";
   $("status").textContent = state;
+  $("status").title = s.hookError || state;
   $("status").className = state === "Captura ativa" ? "active" : "";
 }
-sync();
-setInterval(refresh, 1000);
+let captureTest = null;
+$("testCapture").onclick = async () => {
+  const initial = await api.getStatus();
+  clearInterval(captureTest);
+  $("captureResult").textContent = initial.hookAvailable
+    ? "Aguardando uma tecla ou clique por 10 segundos…"
+    : initial.hookError || "Captura indisponível.";
+  if (!initial.hookAvailable) return;
+  const deadline = Date.now() + 10000;
+  captureTest = setInterval(async () => {
+    const status = await api.getStatus();
+    if (status.lastInputAt > initial.lastInputAt) {
+      $("captureResult").textContent = "Entrada recebida. Confira a reação na prévia e no OBS.";
+      clearInterval(captureTest);
+    } else if (Date.now() > deadline) {
+      $("captureResult").textContent = "Nenhuma entrada recebida. Confira se as reações estão pausadas.";
+      clearInterval(captureTest);
+    }
+  }, 300);
+};
+async function start() {
+  const saved = await api.readPreferences();
+  if (saved?.version === 2 && saved.settings && saved.presets) {
+    config = { ...defaults, ...saved.settings };
+    localStorage.setItem("pawframe-presets", JSON.stringify(saved.presets));
+  }
+  listPresets();
+  sync();
+  setInterval(refresh, 1000);
+}
 function listPresets() {
   const select = $("presets"),
     current = select.value;
@@ -138,6 +185,7 @@ $("presetForm").onsubmit = event => {
     return;
   presets[name.trim()] = { ...config, paused: false };
   localStorage.setItem("pawframe-presets", JSON.stringify(presets));
+  persist();
   listPresets();
   $("presets").value = name.trim();
   $("presetDialog").close();
@@ -157,16 +205,17 @@ $("deletePreset").onclick = () => {
   const presets = listPresets();
   delete presets[name];
   localStorage.setItem("pawframe-presets", JSON.stringify(presets));
+  persist();
   listPresets();
 };
 $("exportSettings").onclick = () => {
   const blob = new Blob(
-    [JSON.stringify({ version: 1, settings: config }, null, 2)],
+    [JSON.stringify({ version: 2, settings: config, presets: listPresets() }, null, 2)],
     { type: "application/json" },
   );
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "pawframe-config.json";
+  a.download = "proframe-backup.json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
@@ -177,7 +226,7 @@ $("importFile").onchange = async (e) => {
     if (!file || file.size > 65536) throw Error();
     const data = JSON.parse(await file.text());
     if (
-      data.version !== 1 ||
+      ![1, 2].includes(data.version) ||
       !data.settings ||
       typeof data.settings !== "object"
     )
@@ -193,7 +242,9 @@ $("importFile").onchange = async (e) => {
     for (const [key, def] of Object.entries(defaults)) {
       const value = data.settings[key] ?? def;
       if (typeof value !== typeof def) throw Error();
-      if (typeof def === "string" && !/^#[0-9a-f]{6}$/i.test(value))
+      if (key === "pauseShortcut" && !["CommandOrControl+Shift+P","CommandOrControl+Shift+F9","CommandOrControl+Shift+F10","CommandOrControl+Shift+F11"].includes(value))
+        throw Error();
+      if (typeof def === "string" && key !== "pauseShortcut" && !/^#[0-9a-f]{6}$/i.test(value))
         throw Error();
       if (
         typeof def === "number" &&
@@ -205,6 +256,12 @@ $("importFile").onchange = async (e) => {
       cleaned[key] = value;
     }
     if (!confirm("Aplicar as configurações importadas?")) return;
+    if (data.version === 2 && data.presets && typeof data.presets === "object" && !Array.isArray(data.presets)) {
+      const entries = Object.entries(data.presets);
+      if (entries.length > 100 || entries.some(([name, value]) => !name.trim() || name.length > 60 || !value || typeof value !== "object" || Array.isArray(value))) throw Error();
+      localStorage.setItem("pawframe-presets", JSON.stringify(Object.fromEntries(entries)));
+      listPresets();
+    }
     config = { ...defaults, ...cleaned, paused: config.paused };
     sync();
   } catch {
@@ -213,7 +270,7 @@ $("importFile").onchange = async (e) => {
     e.target.value = "";
   }
 };
-listPresets();
+start();
 api.onPaused((paused) => {
   config.paused = paused;
   sync();

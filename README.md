@@ -1,43 +1,61 @@
 # ProFrame
 
-> **Status: em desenvolvimento.** A implementação ainda está em andamento e algumas funcionalidades podem mudar.
+Overlay gratuito para streamers, em desenvolvimento para Windows. O Studio funciona sem login e fornece uma fonte de navegador local para OBS e uma janela transparente.
 
-Aplicativo desktop em Electron para usar um gatinho reativo ao teclado e mouse em transmissões no OBS. Não requer login ou cadastro. O produto foi renomeado de PawFrame para ProFrame; o repositório mantém seu endereço atual.
+## ProFrame 1.2.0 beta
 
-## Versão de teste 1.1
+- Gato clássico 2D com mesa, mousepad com costura, mouse e teclas com acabamento e iluminação.
+- Teclado voltado para o gato. O modo compacto é o padrão. Ative **Teclado completo** para mostrar funções e teclado numérico.
+- Patas reagem à posição das teclas desenhadas e aos botões do mouse. Cliques laterais e rolagem têm identificação.
+- Atalho global de pausa selecionável entre opções predefinidas, com aviso de conflito.
+- Recuperação automática do processo de captura, teste guiado de entrada e preferências salvas em arquivo.
+- Backup JSON inclui configuração e presets. A importação de configurações da versão 1 continua disponível.
+- Testes automatizados do teclado e validação de build no GitHub Actions.
 
-**Protótipo no código-fonte:** o repositório contém uma versão experimental posterior ao instalador 1.1, com gato realista de óculos, teclado voltado para o personagem e ajustes organizados por categoria. As patas ainda precisam de refinamento visual. O teclado desenhado não representa todas as teclas físicas, e o movimento até a tecla só é mapeado para as teclas desenhadas. O instalador do release existente não contém esse protótipo.
+## Instalar e usar
 
-A versão inclui nova marca no Studio, cores de mouse e teclado, iluminação ajustável, presets, exportação e importação da configuração atual, controle de FPS e pausa com Ctrl + Shift + P. O desenho inclui a tecla Ç e uma barra de espaço separada.
+Baixe o instalador Windows x64 em [Releases](https://github.com/adrian-ariel/PawFrame/releases). O instalador beta não tem assinatura digital e o Windows pode exibir um aviso do SmartScreen.
 
-O teclado desenhado ainda não é um ABNT2 completo. A perspectiva permanece em avaliação. O atalho de pausa ainda não é configurável, a exportação cobre a configuração ativa e não a biblioteca de presets, e não há atualização automática. A versão é experimental e precisa de testes adicionais em outras máquinas e no OBS.
+Abra o ProFrame e escolha **Configurar stream**. No OBS, adicione uma fonte **Navegador**, cole a URL copiada e use 612 × 354 pixels. Mantenha o ProFrame aberto. Para captura de janela, abra **Janela flutuante** e selecione ProFrame Overlay no OBS.
 
-## Executar no Windows
+Em **Reações**, pause antes de digitar senhas ou outros dados privados. A captura é local. O atalho padrão é Ctrl + Shift + P. O modo de captura de janela depende do método de captura disponível no OBS e no Windows.
 
-Com Node.js, npm e o SDK .NET 8 ou posterior instalados, execute na raiz do repositório:
+## Diagnóstico
 
-```sh
-npm install
+- **Captura indisponível**: confira o estado no Studio e execute o teste em Configurar stream. O processo tenta reiniciar automaticamente. Se continuar indisponível, reinicie ou reinstale o aplicativo.
+- **Porta ocupada**: feche outras instâncias que estejam usando a porta local 8787 e abra o ProFrame novamente.
+- **Fonte sem imagem**: confirme que o ProFrame está aberto, confira a URL e atualize o cache da fonte no OBS. O fundo da prévia não aparece na fonte.
+- **Janela não recebe cliques**: desative Ignorar cliques em Janela para movê-la.
+- **Tecla diferente da esperada**: confira a disposição do Windows. O desenho representa um ABNT2 compacto e o modo completo inclui o numérico. Outros layouts ainda precisam de validação.
+
+## Desenvolvimento
+
+Requer Node.js e SDK .NET 8 no Windows.
+
+~~~sh
+npm ci
 npm run build:hook
+npm test
 npm start
-```
+~~~
 
-Também é possível usar `Iniciar PawFrame.bat`, nome ainda mantido no projeto. Mantenha o aplicativo aberto durante a transmissão.
-
-## Usar no OBS
-
-Em **Configurar stream**, copie a URL local para uma fonte **Navegador**, com 612 × 354 pixels. Para captura de janela, abra a janela flutuante e selecione **ProFrame Overlay** no OBS. A transparência na captura de janela depende do método de captura e da versão do Windows/OBS.
-
-O Studio permite ajustar opacidade, cor de destaque, espelhamento, respiração, duração das reações e identificação de teclas e cliques. A janela flutuante tem controles de tamanho, sempre no topo e passagem de cliques.
-
-Também é possível personalizar as cores do mouse e do teclado, ativar a iluminação, ajustar FPS, salvar presets e exportar ou importar a configuração atual em JSON. O atalho Ctrl + Shift + P pausa ou retoma as reações.
-
-Para gerar um instalador Windows x64 a partir do projeto, execute `npm run dist:win`. A compilação inclui o runtime necessário para o componente de captura. O instalador gerado nesta fase não possui assinatura digital e ainda deve ser testado em uma instalação limpa.
-
-Os eventos ficam no computador. Pause as reações antes de digitar informações privadas. O servidor do aplicativo usa a porta local 8787. Não é necessário hospedar um servidor no Render.
+Para gerar o instalador x64, execute npm run dist:win.
 
 ## Estrutura
 
-- `app/` contém o Studio Electron, o servidor local e o overlay atual.
-- `input-hook/` contém a captura de entrada para Windows em C#.
-- `server/` e `overlay/` preservam a implementação web anterior. O comando `npm run server` inicia essa versão separadamente e usa a mesma porta padrão do aplicativo. Para a experiência atual, use `npm start`.
+- app/main.js gerencia o Studio, o servidor local e o processo de captura.
+- app/keyboard.js descreve as posições físicas das teclas.
+- app/scene.js desenha o gato, a mesa e os dispositivos.
+- app/overlay.js recebe eventos e anima a cena.
+- input-hook contém a captura nativa em C#.
+
+A versão preserva a pasta de dados anterior para manter preferências. A porta e o perfil de teste podem ser isolados em desenvolvimento com PROFRAME_TEST_PORT e PROFRAME_TEST_USER_DATA.
+
+## Documentação
+
+- [Revisão sênior recebida](docs/revisao-senior-2026-12-31.md)
+- [Implementação e pendências](docs/estado-1.2.md)
+- [Prompt para criar outros gatos 2D](docs/prompt-gatos-2d.md)
+- [Histórico de melhorias](docs/melhorias-planejadas.md)
+
+A criação de overlays pelo usuário permanece fora do escopo atual.

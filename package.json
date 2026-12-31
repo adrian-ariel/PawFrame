@@ -1,14 +1,14 @@
 {
-  "name": "pawframe",
-  "version": "1.1.0",
+  "name": "proframe",
+  "version": "1.2.0-beta.1",
   "description": "ProFrame Studio para OBS",
   "main": "app/main.js",
   "scripts": {
     "start": "electron app/main.js",
-    "server": "node server/index.js",
     "build:hook": "dotnet build input-hook/InputHook.csproj -c Release -o input-hook/bin",
     "publish:hook": "dotnet publish input-hook/InputHook.csproj -c Release -r win-x64 --self-contained true -o build/input-hook",
-    "dist:win": "npm run publish:hook && electron-builder --win nsis"
+    "dist:win": "npm run publish:hook && electron-builder --win nsis",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",

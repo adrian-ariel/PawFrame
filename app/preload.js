@@ -5,6 +5,8 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("overlayAPI", {
+  readPreferences: () => ipcRenderer.invoke("preferences:read"),
+  writePreferences: (value) => ipcRenderer.invoke("preferences:write", value),
   // Abre ou mostra a janela flutuante transparente do overlay
   openOverlay: () => ipcRenderer.invoke("overlay:open"),
 

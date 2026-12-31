@@ -21,3 +21,4 @@ exit /b 0
 echo Nao foi possivel iniciar. Verifique a instalacao do Node.js e do SDK .NET 8.
 pause
 exit /b 1
+

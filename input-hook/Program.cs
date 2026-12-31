@@ -19,6 +19,8 @@ class Program {
     private const int WM_MBUTTONUP = 0x0208;
     private const int WM_MOUSEMOVE = 0x0200;
     private const int WM_MOUSEWHEEL = 0x020A;
+    private const int WM_XBUTTONDOWN = 0x020B;
+    private const int WM_XBUTTONUP = 0x020C;
 
     private static IntPtr _kbHook = IntPtr.Zero;
     private static IntPtr _msHook = IntPtr.Zero;
@@ -37,7 +39,13 @@ class Program {
         IntPtr moduleHandle = GetModuleHandle(curModule.ModuleName);
         _kbHook = SetWindowsHookEx(WH_KEYBOARD_LL, _kbProc, moduleHandle, 0);
         _msHook = SetWindowsHookEx(WH_MOUSE_LL, _msProc, moduleHandle, 0);
-        if (_kbHook == IntPtr.Zero || _msHook == IntPtr.Zero) return;
+        if (_kbHook == IntPtr.Zero || _msHook == IntPtr.Zero) {
+            Console.Error.WriteLine("Falha ao instalar hooks de entrada. Win32: " + Marshal.GetLastWin32Error());
+            if (_kbHook != IntPtr.Zero) UnhookWindowsHookEx(_kbHook);
+            if (_msHook != IntPtr.Zero) UnhookWindowsHookEx(_msHook);
+            Environment.ExitCode = 1;
+            return;
+        }
         Emit(new { type = "ready" });
         Application.Run();
         UnhookWindowsHookEx(_kbHook);
@@ -53,8 +61,12 @@ class Program {
             int length = GetKeyNameText((scan << 16) | (extended ? 1 << 24 : 0), name, name.Capacity);
             string key = length > 0 ? name.ToString() : ((Keys)vk).ToString();
             if (vk == 13 && extended) { vk = 269; key = "Num Enter"; }
+            // Resolve generic modifiers to physical left/right keys.
+            if (vk == 16) vk = scan == 0x36 ? 161 : 160;
+            if (vk == 17) vk = extended ? 163 : 162;
+            if (vk == 18) vk = extended ? 165 : 164;
             if (wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN) {
-                Emit(new { type = "keydown", key, vk });
+                Emit(new { type = "keydown", key, vk, scan });
             } else if (wParam == (IntPtr)WM_KEYUP || wParam == (IntPtr)WM_SYSKEYUP) {
                 Emit(new { type = "keyup", key, vk });
             }
@@ -83,9 +95,12 @@ class Program {
                 Emit(new { type = "mousedown", button = "middle", x = info.pt.x, y = info.pt.y });
             } else if (wParam == (IntPtr)WM_MBUTTONUP) {
                 Emit(new { type = "mouseup", button = "middle", x = info.pt.x, y = info.pt.y });
+            } else if (wParam == (IntPtr)WM_XBUTTONDOWN || wParam == (IntPtr)WM_XBUTTONUP) {
+                string button = ((info.mouseData >> 16) & 0xffff) == 1 ? "x1" : "x2";
+                Emit(new { type = wParam == (IntPtr)WM_XBUTTONDOWN ? "mousedown" : "mouseup", button, x = info.pt.x, y = info.pt.y });
             } else if (wParam == (IntPtr)WM_MOUSEWHEEL) {
                 int delta = (short)((info.mouseData >> 16) & 0xffff);
-                Emit(new { type = "wheel", delta, x = info.pt.x, y = info.pt.y });
+                Emit(new { type = "mousewheel", delta, x = info.pt.x, y = info.pt.y });
             }
         }
         return CallNextHookEx(_msHook, nCode, wParam, lParam);

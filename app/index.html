@@ -71,6 +71,7 @@
         <label>Base do teclado<input type="color" id="keyboardColor" /></label>
         <label>Cor das teclas<input type="color" id="keyColor" /></label>
         <label>Cor das letras<input type="color" id="textColor" /></label>
+        <label>Teclado completo<input type="checkbox" id="fullKeyboard" /></label>
         <label
           >Luz do teclado<input type="checkbox" id="keyboardLight"
         /></label>
@@ -94,6 +95,15 @@
           aria-label="Quadros por segundo"
         />
       </div><div id="reactions" hidden><h3>Reações</h3>
+        <label>Atalho de pausa
+          <select id="pauseShortcut">
+            <option value="CommandOrControl+Shift+P">Ctrl + Shift + P</option>
+            <option value="CommandOrControl+Shift+F9">Ctrl + Shift + F9</option>
+            <option value="CommandOrControl+Shift+F10">Ctrl + Shift + F10</option>
+            <option value="CommandOrControl+Shift+F11">Ctrl + Shift + F11</option>
+          </select>
+        </label>
+        <p id="shortcutStatus" role="status"></p>
         <label>Teclado<input id="keyboardHook" type="checkbox" /></label>
         <label>Mouse<input id="mouseHook" type="checkbox" /></label>
         <label
@@ -142,7 +152,7 @@
           hidden
         />
       </div>
-      </div><p>Pause antes de digitar dados privados. Atalho: Ctrl + Shift + P.</p>
+      </div><p>Pause antes de digitar dados privados.</p>
     </aside>
   </main>
   <dialog>
@@ -156,6 +166,10 @@
       fundo da prévia fica só no Studio.
     </p>
     <button class="copy primary">Copiar URL</button>
+    <h3>Verificar captura</h3>
+    <p>Inicie o teste e pressione uma tecla ou clique. O Studio confirmará a entrada recebida.</p>
+    <button id="testCapture">Testar captura</button>
+    <p id="captureResult" role="status"></p>
     <h3>Captura de janela</h3>
     <p>
       Abra a janela flutuante e selecione ProFrame Overlay na fonte Captura de
